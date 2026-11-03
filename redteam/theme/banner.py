@@ -41,15 +41,17 @@ _TAGLINES = (
 )
 
 
-async def boot_sequence(subtitle: str = "suite de reconocimiento autorizado") -> None:
+async def boot_sequence(subtitle: str = "fsociety // harnesshack — suite de reconocimiento autorizado") -> None:
     """Imprime la animación de arranque. No-op silencioso si no hay tty."""
     if not supports_animation():
-        print("REDTEAM :: " + subtitle)
+        print("FSOCIETY//HARNESSHACK :: " + subtitle)
         return
 
     print(f"{GREEN}{_HOODED_FIGURE}{'':<0}\033[0m")
     await bit_rain(lines=4)
-    await glitch_reveal("R E D T E A M", frames=6, color=BOLD_GREEN)
+    await glitch_reveal("F S O C I E T Y", frames=6, color=BOLD_GREEN)
+    await asyncio.sleep(0.12)
+    await glitch_reveal("H A R N E S S H A C K", frames=4, color=BOLD_GREEN)
     await asyncio.sleep(0.15)
     await typewriter(f"   {subtitle}", color=GREEN, delay=0.012)
     import random

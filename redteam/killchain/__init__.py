@@ -16,15 +16,19 @@ from redteam.killchain.agents import (
     PostExploitAgent,
     VulnerabilityAgent,
 )
+from redteam.killchain.live import LiveKillChainOrchestrator
 from redteam.killchain.orchestrator import FullKillChainOrchestrator
+from redteam.killchain.reporting_bridge import PhaseFindingBridge
 
 __all__ = [
     "ExfiltrationCleanupAgent",
     "ExploitationAgent",
     "FullKillChainOrchestrator",
     "InitialAccessAgent",
+    "LiveKillChainOrchestrator",
     "MalwareDevAgent",
     "OSINTScraperAgent",
+    "PhaseFindingBridge",
     "PostExploitAgent",
     "VulnerabilityAgent",
 ]

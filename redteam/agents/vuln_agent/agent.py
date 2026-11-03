@@ -42,7 +42,7 @@ class VulnAgent(Agent):
         except Exception as exc:  # noqa: BLE001
             await self.emit(
                 "vuln.error",
-                {"target": target, "error": str(exc)},
+                {"target": target, "skill": "port_scan", "error": str(exc)},
                 type="error",
                 correlation_id=event.correlation_id,
             )
@@ -56,7 +56,12 @@ class VulnAgent(Agent):
         except Exception as exc:  # noqa: BLE001
             await self.emit(
                 "vuln.error",
-                {"product": product, "version": version, "error": str(exc)},
+                {
+                    "product": product,
+                    "version": version,
+                    "skill": "cve_lookup",
+                    "error": str(exc),
+                },
                 type="error",
                 correlation_id=event.correlation_id,
             )

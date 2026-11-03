@@ -1,0 +1,24 @@
+services:
+  fsociety:
+    build:
+      context: .
+      dockerfile: redteam/Dockerfile
+    image: fsociety-harness-hack:local
+    container_name: fsociety-harness-hack
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      REDTEAM_DB_PATH: /app/data/redteam.db
+      REDTEAM_SCOPE_PATH: /app/data/authorized_scope.yaml
+      REDTEAM_REPORT_DIR: /app/reports
+      REDTEAM_MEMORY_PATH: /app/data/memory.json
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - ./redteam/vector_db:/app/redteam/vector_db
+    security_opt:
+      - no-new-privileges:true

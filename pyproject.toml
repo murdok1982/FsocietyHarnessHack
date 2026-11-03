@@ -3,25 +3,44 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "harness2"
-version = "0.1.0"
-description = "Harness²: Recursive Agent Harnessing for an Open World"
+name = "fsociety-harness-hack"
+version = "0.2.0"
+description = "FsocietyHarnessHack: fork WIP de Harness² para orquestación de seguridad ofensiva autorizada, simulación y reporting."
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.12,<3.15"
 classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: POSIX",
+    "Operating System :: Microsoft :: Windows",
+    "Topic :: Security",
+    "Environment :: Web Environment",
 ]
 authors = [
     { name = "Google LLC" },
+    { name = "FsocietyHarnessHack contributors" },
 ]
-dependencies = []
+dependencies = [
+    "httpx>=0.27,<1",
+    "pyyaml>=6,<7",
+]
 
 [project.optional-dependencies]
 render = ["openpyxl>=3.1,<4", "python-pptx>=1,<2"]
 bridge = ["litellm[proxy]==1.95.0", "fastapi==0.139.2", "google-auth==2.56.3"]
+redteam = [
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.30,<1",
+    "pydantic>=2,<3",
+]
+chroma = ["chromadb>=0.5,<2"]
+dev = [
+    "pytest>=8,<9",
+    "pytest-asyncio>=0.24,<1",
+    "ruff>=0.6,<1",
+]
 
 [project.scripts]
 harness2 = "harness2.cli.run_sweep:main"
@@ -31,9 +50,16 @@ harness2-setup = "harness2.cli.setup:main"
 harness2-check = "harness2.cli.check:main"
 harness2-demo = "harness2.cli.demo:main"
 harness2-bridge = "harness2.cli.bridge:main"
+fsociety-api = "redteam.api.server:main"
+fsociety-scope = "redteam.scope_cli:main"
+fsociety-redteam = "redteam.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["harness2*"]
+include = ["harness2*", "redteam*"]
+
+[tool.setuptools.package-data]
+"redteam" = ["authorized_scope.example.yaml", "specs/*.yaml"]
+"redteam.api" = ["static/*.html"]
 
 [tool.ruff]
 target-version = "py312"

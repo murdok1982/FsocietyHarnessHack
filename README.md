@@ -1,215 +1,449 @@
-<h3 align="center">
-  <img src="assets/Harness2-wordmark.png" alt="Harness²" width="360"><br>
-  Recursive Agent Harnessing for an Open World
-</h3>
+<h1 align="center">
+  <code>fsociety<span style="color:#ff4d5e">//</span>HarnessHack</code>
+</h1>
 
 <p align="center">
-  <a href="https://arxiv.org/pdf/2610.14224"><img src="https://img.shields.io/badge/Paper-arXiv-EA4335?logo=arxiv&logoColor=white" alt="Paper"></a>
-  <a href="https://harness2.github.io"><img src="https://img.shields.io/badge/Website-harness2.github.io-4285F4?logo=googlechrome&logoColor=white" alt="Website"></a>
-  <a href="docs/BENCHMARKS.md"><img src="https://img.shields.io/badge/Docs-Benchmark%20guides-FBBC04" alt="Benchmark guides"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-34A853" alt="License"></a>
+  <strong>CONTROL IS AN ILLUSION. AUTHORIZATION IS NOT.</strong><br>
+  Orquestación multiagente para reconocimiento autorizado, simulación de kill chain y reporting.
 </p>
 
 <p align="center">
-  <a href="docs/BENCHMARKS.md#jobbench">
-    <img src="assets/harness2-setup.gif" alt="Install, set up, and run JobBench: uv pip install -e '.[render]', harness2-setup jb, then harness2 --bench jb --k 1 --mode parallel. Click for prerequisites and commands." width="640">
-  </a>
+  <img alt="WIP" src="https://img.shields.io/badge/status-WIP-ffcc66">
+  <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-7dff9b">
+  <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-7dff9b">
+  <img alt="Uso" src="https://img.shields.io/badge/use-authorized%20only-ff4d5e">
 </p>
 
-> **Estado: EN PRUEBAS (WIP) — esta versión no es la definitiva.**
-> El añadido `redteam/killchain/` es una **simulación de laboratorio**: no
-> genera payloads ejecutables, no envía phishing, no explota sistemas, no
-> abre C2, no exfiltra datos ni borra logs. Consulta [`STATUS.md`](STATUS.md)
-> para el alcance exacto y las limitaciones.
+> **Estado: EN PRUEBAS (WIP).** Esta no es la versión definitiva.
+> El modo `live` ejecuta OSINT pasivo y `nmap` contra targets **autorizados**.
+> Las fases 3–7 de la kill chain son simulación y no realizan acciones ofensivas.
 
-A **harness** is the system around a model that enables it to act as an agent:
-prompts, tools, memory, skills, orchestration, and more. **Harnessing** is the
-process of optimizing that system.
+---
 
-Harness² is a plug-and-play framework for **recursive agent harnessing** in an
-open world, where agents encounter tasks unseen during harness design. It
-connects two levels of recursion while keeping model weights fixed:
+## Aviso de identidad y afiliación
 
-* **Task-level recursion** refines the execution harness for the current task
-  through a contrastive **Propose–Probe–Compose** step: propose edits, probe
-  their effects on the same task, and compose a refined harness from behavioral
-  contrasts between executions, without ground-truth feedback.
-* **Harnessing-level recursion** updates a persistent *improvement harness*
-  with adopted harnesses and evidence-supported lessons from each task to guide
-  future refinement.
+`FsocietyHarnessHack` es un **fork independiente y no oficial** de
+[Harness²](https://github.com/harness2/harness2) (Google LLC, Apache-2.0).
+No está afiliado, patrocinado ni respaldado por Google, por ningún gobierno,
+por ninguna agencia estatal ni por los creadores de *Mr. Robot*.
 
-<p align="center">
-  <a href="assets/harness2_pipeline.png">
-    <img src="assets/harness2_pipeline.png" alt="Harness² pipeline. Task-level recursion: an agent executor runs the initial harness, a harness editor proposes invariant and domain edits, candidate probes execute them, and a harness composer combines them into the final harness. Harnessing-level recursion: an experience reflector reflects on the step and updates the improvement harness used for the next task." width="100%">
-  </a>
-</p>
+**No es un producto estatal ni un servicio oficial de hacking.** Es una
+herramienta técnica de laboratorio para equipos de seguridad que trabajan
+sobre sistemas propios o con autorización escrita. El estilo visual está
+inspirado en la estética hacker de la cultura pop; no reproduce assets de
+la serie ni reclama ninguna identidad institucional.
 
-Across three professional benchmarks and four model–harness configurations, a
-single Harness² step improves GLM-5 and Gemini 3.5 Flash over their base
-harnesses, with gains of up to 11.5 points on WorkBuddy-Bench, 4.5 points on
-JobBench, and 11.8 percentage points on LAB's partial pass rate. Increasing the
-task-level recursion budget brings further gains.
+El README original del upstream se conserva en
+[`README.upstream.md`](README.upstream.md) para preservar su documentación
+y atribución. La licencia Apache-2.0 se mantiene en [`LICENSE`](LICENSE).
 
-The release supports **parallel and sequential recursion**, **OpenCode and
-Codex executors**, and **JobBench, LAB, and WorkBuddy-Bench**.
+---
 
-## Video overview
+## Qué es esto
 
-https://github.com/user-attachments/assets/76b10548-b14b-4c8f-9aa5-a93662df4d56
+`FsocietyHarnessHack` añade un producto de seguridad ofensiva **autorizada**
+sobre el harness original:
 
-## Contents
+- bus de eventos asíncrono y orquestador multiagente;
+- agentes reales de OSINT pasivo, análisis de vulnerabilidades y reporting;
+- alcance firmado con HMAC-SHA256 desde YAML;
+- memoria vectorial persistente;
+- API FastAPI con autenticación multiusuario por API key;
+- dashboard web;
+- rate limiting, empaquetado, Docker y CI/CD.
 
-- [Video overview](#video-overview)
-- [Harness components](#harness-components)
-- [Install](#install)
-- [Run a benchmark](#run-a-benchmark)
-- [Experiments](#experiments)
-- [Web access](#web-access)
-- [Results and resume](#results-and-resume)
-- [Citation](#citation)
-- [Contributing](#contributing)
-- [License](#license)
-- [Disclaimer](#disclaimer)
+La kill chain completa se ejecuta en dos modos:
 
-## Harness components
+| Modo | Fases 1–2 | Fases 3–7 | Uso |
+|---|---|---|---|
+| `simulation` | datos sintéticos | stubs simulados | demos, tests, desarrollo |
+| `live` | OSINT real + `nmap`/NVD | stubs simulados | reconocimiento autorizado |
 
-Harness² exposes eight editable components around the model: **system prompt,
-guardrails, memory, tool guidance, subagents, skills, scripts, and plugins**.
-They control context construction, the tool interface, delegation, and behavior
-inside the tool loop.
+En ambos modos los payloads de las fases 3–7 incluyen `simulated: True` y los
+campos de explotación, C2, exfiltración y borrado de rastros quedan en
+`False` / `not_attempted`.
 
-<p align="center">
-  <a href="assets/components.png">
-    <img src="assets/components.png" alt="Eight harness components grouped by runtime role: system prompt, guardrails, memory, and skills construct context; tool guidance and scripts define the tool interface; subagents orchestrate delegated work; plugins control middleware." width="100%">
-  </a>
-</p>
+---
 
-## Install
+## Límites duros
 
-Use **Linux, Python 3.12, and [uv](https://docs.astral.sh/uv/getting-started/installation/)**.
-From the repository root:
+Este repositorio **no implementa** y no aceptará como funcionalidad genérica:
 
-```bash
-uv venv --python 3.12 .venv
-source .venv/bin/activate
-uv pip install -e '.[render]'
-harness2-demo --output runs/demo --k 2
+- malware real, payloads ejecutables, ofuscación o anti-debugging;
+- phishing, entrega de exploits o ingeniería social contra terceros;
+- explotación, persistencia o movimiento lateral;
+- infraestructura C2, túneles encubiertos o evasión de EDR;
+- exfiltración de datos;
+- borrado de logs, timestomping o cualquier técnica anti-forense.
+
+El objetivo es medir y documentar superficie de exposición dentro de un
+engagement autorizado, no construir un producto ofensivo descontrolado.
+Si necesitas capacidades adicionales, deben vivir en el contrato, el alcance
+y el marco legal de ese engagement concreto, no como un botón genérico.
+
+---
+
+## Arquitectura
+
+```text
+                 ┌──────────────────────────────────────────┐
+                 │              FastAPI / UI                │
+                 │  API keys · SQLite · rate limit · JWT*   │
+                 └───────────────────┬──────────────────────┘
+                                     │
+                 ┌───────────────────▼──────────────────────┐
+                 │           Orchestrator + EventBus        │
+                 │        asyncio pub/sub · correlation     │
+                 └───┬───────────┬───────────┬──────────────┘
+                     │           │           │
+          ┌──────────▼──┐  ┌─────▼─────┐  ┌──▼─────────────┐
+          │ OSINTAgent  │  │ VulnAgent │  │ ReportingAgent │
+          │ crt.sh      │  │ nmap      │  │ Markdown       │
+          │ headers     │  │ NVD/CVE   │  │ findings       │
+          └─────────────┘  └───────────┘  └────────────────┘
+                     │           │
+          ┌──────────▼───────────▼──────────────────────────┐
+          │        Signed scope · Guardrails · Memory       │
+          │  HMAC-SHA256 YAML · vector recall · SQLite      │
+          └─────────────────────────────────────────────────┘
 ```
 
-The local demo runs both recursion modes with deterministic editors and real
-Python executions. It requires no model credentials.
+\* La autenticación implementada es por API key Bearer / `X-API-Key`; no se
+emiten JWT. El diagrama indica el punto de extensión.
 
-For model-backed benchmarks, install **Node.js 20+, the Google Cloud CLI**, and
-the [benchmark dependencies](docs/SETUP.md#requirements). LAB needs Pandoc and
-Poppler; WorkBuddy-Bench needs Docker. Then configure your models:
+### Componentes principales
+
+| Componente | Ruta | Descripción |
+|---|---|---|
+| Bus y orquestador | `redteam/core/engine.py` | Pub/Sub asíncrono, `Agent`, `Orchestrator` |
+| Guardrails | `redteam/core/guardrails.py` | Alcance firmado, expiración, CIDR, subdominios |
+| Memoria vectorial | `redteam/core/memory_manager.py` | Embeddings por hashing + backend Chroma opcional |
+| Meta-agente | `redteam/core/meta_agent.py` | Backoff y aprendizaje operativo |
+| OSINT | `redteam/agents/osint_agent/` | Certificate Transparency, cabeceras, robots.txt, secretos locales |
+| Vulnerabilidades | `redteam/agents/vuln_agent/` | `nmap` + correlación NVD |
+| Reporting | `redteam/agents/reporting_agent/` | Informe Markdown ordenado por severidad |
+| Kill chain | `redteam/killchain/` | 7 fases; 1–2 reales en `live`, 3–7 simuladas |
+| API/UI | `redteam/api/` | FastAPI, SQLite, dashboard, auth, rate limiting |
+| CLI de alcance | `redteam/scope_cli.py` | Firmar/verificar `authorized_scope.yaml` |
+| CI/CD | `.github/workflows/` | Lint, tests, wheel, Docker, GHCR en tags |
+
+---
+
+## Quickstart
+
+### 1. Entorno
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+pip install -e ".[redteam,dev]"
+```
+
+`nmap` solo es necesario para el modo `live`. En Debian/Ubuntu:
+
+```bash
+sudo apt-get install nmap
+```
+
+### 2. Alcance autorizado
+
+```bash
+cp redteam/authorized_scope.example.yaml redteam/authorized_scope.yaml
+# edita engagement, authorized_until y targets REALES
+```
+
+El fichero `redteam/authorized_scope.yaml` está ignorado por git porque puede
+contener información sensible del cliente.
+
+Firma el alcance para el modo `live`:
+
+```bash
+export REDTEAM_SCOPE_SECRET="un-secreto-largo-y-aleatorio"
+python -m redteam.scope_cli sign redteam/authorized_scope.yaml
+python -m redteam.scope_cli verify redteam/authorized_scope.yaml
+```
+
+La firma cubre `engagement`, `authorized_until` y `targets`. Si alguien edita
+el YAML después de firmarlo, la verificación falla y la misión se bloquea.
+
+### 3. Simulación (sin red)
+
+```bash
+python main.py --mode simulation
+```
+
+Recorre las 7 fases, genera `reports/<mission_id>.md` y no hace peticiones de
+red. Es el modo recomendado para tests y demos.
+
+### 4. Live (reconocimiento autorizado)
+
+```bash
+python main.py --mode live --scope redteam/authorized_scope.yaml --target example.com
+```
+
+Requisitos:
+
+- alcance firmado y no expirado;
+- `REDTEAM_SCOPE_SECRET` disponible;
+- `nmap` en `PATH`;
+- salida a `crt.sh` y a la API de NVD;
+- autorización escrita para el target.
+
+El modo live ejecuta OSINT pasivo y `nmap`; las fases 3–7 siguen siendo
+simulación.
+
+### 5. Tests
+
+```bash
+pytest redteam/tests -q
+ruff check redteam main.py
+```
+
+---
+
+## API + dashboard
+
+### Arranque local
+
+```bash
+export REDTEAM_SCOPE_SECRET="un-secreto-largo-y-aleatorio"
+export REDTEAM_ADMIN_API_KEY="rt_admin_cambia-esto"
+python -m redteam.api.server
+```
+
+Abre `http://127.0.0.1:8000`. El dashboard pide la API key y la guarda solo en
+`sessionStorage`. La documentación OpenAPI está en `/api/docs` si
+`REDTEAM_API_DOCS=1`.
+
+Si no defines `REDTEAM_ADMIN_API_KEY`, la primera ejecución genera una y la
+escribe en el log de advertencia. En producción define siempre la variable.
+
+### Autenticación
+
+```http
+Authorization: Bearer rt_<key_id>_<secreto>
+```
+
+o:
+
+```http
+X-API-Key: rt_<key_id>_<secreto>
+```
+
+Las API keys se almacenan con PBKDF2-HMAC-SHA256 (200 000 iteraciones) y salt
+individual. Los usuarios tienen rol `admin` o `user`. Un usuario normal solo
+ve sus propias misiones; un admin ve todas.
+
+### Endpoints principales
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/health` | Health check |
+| `GET` | `/api/v1/scope` | Alcance cargado y estado de firma |
+| `GET` | `/api/v1/users/me` | Usuario autenticado |
+| `GET` | `/api/v1/users` | Listar usuarios (admin) |
+| `POST` | `/api/v1/users` | Crear usuario (admin) |
+| `POST` | `/api/v1/missions` | Crear misión |
+| `GET` | `/api/v1/missions` | Listar misiones visibles |
+| `GET` | `/api/v1/missions/{id}` | Estado y resultado |
+| `GET` | `/api/v1/missions/{id}/events` | Stream de eventos persistido |
+| `GET` | `/api/v1/missions/{id}/report` | Informe Markdown |
+| `POST` | `/api/v1/missions/{id}/cancel` | Cancelar misión |
+
+Ejemplo:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/v1/missions \
+  -H "Authorization: Bearer $REDTEAM_ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"target":"example.com","mode":"simulation"}'
+```
+
+### Rate limiting
+
+El middleware aplica un token bucket por API key o IP a todas las rutas
+`/api/` (excepto `/api/v1/health`). Configuración:
+
+```bash
+REDTEAM_RATE_LIMIT_CAPACITY=60
+REDTEAM_RATE_LIMIT_REFILL=1.0
+```
+
+Las respuestas incluyen `X-RateLimit-Limit`, `X-RateLimit-Remaining` y, al
+limitar, `Retry-After`.
+
+### Multiusuario
+
+El administrador crea usuarios:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/v1/users \
+  -H "Authorization: Bearer $REDTEAM_ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"analista","role":"user"}'
+```
+
+La respuesta incluye la API key **una sola vez**. Guárdala de forma segura.
+
+---
+
+## Memoria vectorial
+
+`MemoryManager` usa por defecto `HashingEmbeddingBackend`:
+
+- tokens de palabras y n-gramas;
+- proyección determinista con BLAKE2b a 1024 dimensiones;
+- similitud coseno;
+- persistencia JSON en `redteam/vector_db/memory.json`;
+- sin red, sin modelos externos y sin dependencias pesadas.
+
+Backend Chroma opcional:
+
+```bash
+pip install -e ".[chroma]"
+```
+
+```python
+from redteam.core.memory_manager import ChromaVectorBackend, MemoryManager
+
+memory = MemoryManager(
+    backend=ChromaVectorBackend(
+        path="redteam/vector_db/chroma",
+        collection_name="fsociety_memory",
+    )
+)
+```
+
+Si no pasas `embedding_function`, Chroma puede descargar su modelo por
+defecto. Para entornos offline, pasa un callable compatible o usa el backend
+de hashing.
+
+---
+
+## Firma de alcance
+
+Formato del YAML:
+
+```yaml
+engagement: "cliente-2026-q1"
+authorized_until: "2026-12-31"
+targets:
+  - "example.com"
+  - "192.0.2.0/24"
+signature: "hmac-sha256-hex"
+```
+
+Reglas:
+
+- `authorized_until` expirado ⇒ bloqueo;
+- target debe coincidir exactamente, ser subdominio de una entrada o caer en
+  un CIDR autorizado;
+- el modo `live` exige `signature` y secreto válido;
+- el modo `simulation` puede usar alcance sin firmar para laboratorio.
+
+CLI:
+
+```bash
+python -m redteam.scope_cli sign redteam/authorized_scope.yaml
+python -m redteam.scope_cli verify redteam/authorized_scope.yaml
+```
+
+El secreto se lee de `REDTEAM_SCOPE_SECRET` por defecto. Nunca lo commitees.
+
+---
+
+## Docker / despliegue
 
 ```bash
 cp .env.example .env
-# Edit .env with your Vertex AI project and model IDs.
-gcloud auth application-default login
+# edita .env y coloca un alcance firmado en ./data/authorized_scope.yaml
+
+mkdir -p data reports
+cp redteam/authorized_scope.example.yaml data/authorized_scope.yaml
+# edita data/authorized_scope.yaml y fírmalo con REDTEAM_SCOPE_SECRET
+
+docker compose up --build
 ```
 
-See the [setup guide](docs/SETUP.md) for model settings, authentication
-alternatives, and the [Codex executor](docs/SETUP.md#codex-executor).
+El contenedor:
 
-## Run a benchmark
+- instala `nmap` y `ca-certificates`;
+- corre como usuario no root;
+- publica solo en `127.0.0.1:8000` por defecto;
+- persiste SQLite, memoria y reportes en volúmenes;
+- tiene healthcheck en `/health`.
 
-The following example installs LAB and runs one task, then evaluates and reports
-its result. Model-backed runs incur API costs; start with a small task selection.
+Para producción, coloca delante un reverse proxy con TLS, define
+`REDTEAM_ADMIN_API_KEY`, `REDTEAM_SCOPE_SECRET` y limita el acceso por red.
+
+---
+
+## CI/CD
+
+- `.github/workflows/redteam-ci.yml`: lint, tests, wheel y build Docker en
+  cada push/PR que toque `redteam/`, `main.py` o `pyproject.toml`.
+- `.github/workflows/redteam-release.yml`: en tags `v*`, publica la imagen en
+  GHCR (`ghcr.io/<owner>/<repo>`).
+
+Comandos locales equivalentes:
 
 ```bash
-harness2-setup lab
-harness2-check --bench lab
-harness2 --bench lab --k 1 --mode parallel \
-  --only-domains antitrust-competition --max-tasks 1
-harness2-judge --bench lab --k 1 --mode parallel
-harness2-report --bench lab --k 1 --mode parallel
+ruff check redteam main.py
+pytest redteam/tests -q
+python -m build
+docker build -f redteam/Dockerfile -t fsociety-harness-hack:local .
 ```
 
-Sequential recursion runs the same commands with `--mode sequential`. `--k` is
-the task-level recursion budget; see [Experiments](#experiments). Judging and
-reporting must use the same benchmark, executor, subset, `--k`, `--mode`, and
-seed as the refinement run. Add `--dry-run` to `harness2` to preview task
-selection without model calls.
+---
 
-| Benchmark | Tasks | Install | Guide |
-|---|---|---|---|
-| JobBench | Professional work | `harness2-setup jb` | [JobBench](docs/BENCHMARKS.md#jobbench) |
-| LAB | Legal work | `harness2-setup lab` | [LAB](docs/BENCHMARKS.md#lab) |
-| WorkBuddy-Bench | Office, web, and code | `harness2-setup wb` | [WorkBuddy](docs/BENCHMARKS.md#workbuddy-bench) |
+## Estructura del repositorio
 
-Choose one benchmark per command. WorkBuddy also takes `--subset office`,
-`--subset web`, or `--subset code` on every command after setup. The
-[benchmark guides](docs/BENCHMARKS.md) cover each one's data, domains, and
-grading.
-
-## Experiments
-
-Scale task-level recursion in two ways: **parallel recursion** explores multiple
-candidate harnesses and composes refinements from their execution evidence;
-**sequential recursion** carries the refined harness and accumulated evidence
-through successive Propose–Probe–Compose steps.
-
-<p align="center">
-  <a href="assets/harness2_recursion_modes.png">
-    <img src="assets/harness2_recursion_modes.png" alt="Two ways to scale task-level recursion. Parallel: probe k general and k domain-specific candidate harnesses, then produce k compositions from the shared evidence. Sequential: carry the refined harness and accumulated evidence through k Propose–Probe–Compose steps." width="100%">
-  </a>
-</p>
-<p align="center"><em>Parallel recursion explores wider; sequential recursion refines deeper.</em></p>
-
-| Option | Behavior |
-|---|---|
-| `--k 1` | One Propose–Probe–Compose step |
-| `--k K --mode parallel` | Probe `K` general and `K` domain-specific candidates, then produce `K` compositions |
-| `--k K --mode sequential` | Refine the harness through `K` successive steps |
-| `--substrate cx` | Use Codex instead of the default OpenCode executor |
-
-After each task, harnessing-level recursion retains the adopted harness and
-evidence-supported lessons to guide future refinement. See the
-[experiment guide](docs/EXPERIMENTS.md) for task selection, concurrency,
-reproducibility, and baseline comparisons.
-
-## Web access
-
-Executor network access is unrestricted, and Codex runs with its sandbox
-disabled. Public benchmark rubrics may be accessible online. Before evaluation,
-configure [network restrictions](docs/EXPERIMENTS.md#web-access) to prevent
-access to benchmark answers and grading criteria.
-
-## Results and resume
-
-Results are saved under `runs/`, organized by benchmark and subset where
-applicable. They include task summaries, deliverables, adopted harnesses,
-reflection notes, and evaluation results.
-
-Repeat the same command to resume. Use a new `HARNESS2_RUNS_DIR` when changing
-models or task selection. See [results and resume](docs/EXPERIMENTS.md#results-and-resume)
-for details; each command also supports `--help`.
-
-## Citation
-
-```bibtex
-@article{xu2026harness2,
-  title   = {Harness$^2$: Recursive Agent Harnessing for an Open World},
-  author  = {Xu, Ruiyao and Chen, Yanfei and CuiZhu, Zhongying and Dalvi Mishra, Bhavana and Ming, Yifei and Yu, Han and Han, Rujun and Lee, Chen-Yu and Pfister, Tomas},
-  journal = {arXiv preprint arXiv:2610.14224},
-  year    = {2026},
-  url     = {https://arxiv.org/abs/2610.14224}
-}
+```text
+.
+├── main.py                     # entrypoint simulación/live
+├── redteam/
+│   ├── api/                    # FastAPI, SQLite, dashboard
+│   ├── agents/                 # OSINT, vulnerabilidades, reporting
+│   ├── core/                   # bus, guardrails, memoria, meta-agente
+│   ├── killchain/              # fases 1–7, live y simulación
+│   ├── theme/                  # banner y efectos de terminal
+│   ├── tests/                  # pytest
+│   ├── authorized_scope.example.yaml
+│   ├── Dockerfile
+│   └── requirements.txt
+├── .github/workflows/          # CI/CD
+├── docker-compose.yml
+├── pyproject.toml
+├── README.upstream.md          # README original de Harness²
+└── LICENSE                     # Apache-2.0
 ```
 
-## Contributing
+---
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+## Upstream, licencia y atribución
 
-## License
+Este proyecto es un fork de **Harness²**:
 
-Harness² is licensed under [Apache 2.0](LICENSE). Third-party code under
-[`third_party/`](third_party/README.md), benchmarks, and datasets retain their
-upstream licenses; see
-[third-party notices](dependencies/README.md).
+- Upstream: <https://github.com/harness2/harness2>
+- Paper: <https://arxiv.org/pdf/2610.14224>
+- Licencia original: Apache-2.0, Copyright Google LLC.
+- El código upstream conserva sus avisos de copyright y licencia.
+- Los cambios de este fork se distribuyen bajo la misma licencia Apache-2.0.
+
+Consulta [`LICENSE`](LICENSE), [`README.upstream.md`](README.upstream.md) y
+[`STATUS.md`](STATUS.md).
+
+---
 
 ## Disclaimer
 
-This is not an officially supported Google product. This project is not eligible
-for the [Google Open Source Software Vulnerability Rewards Program](https://bughunters.google.com/open-source-security).
+Este software se proporciona **tal cual**, sin garantías. El uso de técnicas
+de reconocimiento, escaneo o explotación contra sistemas sin autorización
+expresa y por escrito puede ser ilegal. El operador es el único responsable
+de cumplir la ley, el contrato y el alcance autorizado.
+
+No es un producto gubernamental, no representa a ningún Estado y no debe
+presentarse como una herramienta oficial de ninguna agencia.
+
+> "Hello, friend." — pero con un `authorized_scope.yaml` firmado.

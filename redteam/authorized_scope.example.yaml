@@ -4,9 +4,17 @@
 #
 # redteam/core/guardrails.py bloquea con ScopeViolation cualquier target
 # que no esté aquí o si authorized_until ya pasó.
+#
+# Para el modo live, firma el fichero con:
+#   export REDTEAM_SCOPE_SECRET="un-secreto-largo-y-aleatorio"
+#   python -m redteam.scope_cli sign redteam/authorized_scope.yaml
+#   python -m redteam.scope_cli verify redteam/authorized_scope.yaml
+#
+# El campo `signature` se rellena automáticamente; no lo edites a mano.
 
 engagement: "demo-interna"
 authorized_until: "2026-12-31"
 targets:
   - "example.com"      # dominio reservado por IANA para documentación/pruebas
   # - "192.0.2.0/24"    # bloque TEST-NET-1 (RFC 5737), también reservado para pruebas
+signature: ""           # HMAC-SHA256; rellenar con `python -m redteam.scope_cli sign`

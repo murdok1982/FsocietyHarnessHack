@@ -26,9 +26,18 @@ from redteam.theme.banner import boot_sequence
 from redteam.theme.presenter import TerminalPresenter
 
 
-async def run_demo(scope_path: str) -> None:
-    policy = ScopePolicy.from_yaml(scope_path)
-    target = policy.targets[0]
+async def run_demo(
+    scope_path: str,
+    *,
+    host_target: str | None = None,
+    require_signature: bool = True,
+    secret_env: str = "REDTEAM_SCOPE_SECRET",
+) -> None:
+    secret = os.environ.get(secret_env)
+    policy = ScopePolicy.from_yaml(
+        scope_path, secret=secret, require_signature=require_signature
+    )
+    target = host_target or policy.targets[0]
 
     orchestrator = Orchestrator()
     osint = OSINTAgent(orchestrator.bus, policy)
@@ -67,6 +76,21 @@ def main() -> None:
         help="Ruta al YAML de alcance autorizado",
     )
     parser.add_argument(
+        "--target",
+        default=None,
+        help="Target explícito; debe estar cubierto por el alcance",
+    )
+    parser.add_argument(
+        "--secret-env",
+        default="REDTEAM_SCOPE_SECRET",
+        help="Variable de entorno con el secreto de firma",
+    )
+    parser.add_argument(
+        "--allow-unsigned",
+        action="store_true",
+        help="Permite alcance sin firmar (solo laboratorio local)",
+    )
+    parser.add_argument(
         "--no-animation",
         action="store_true",
         help="Desactiva el tema visual (recomendado en CI o al redirigir a un log)",
@@ -77,8 +101,15 @@ def main() -> None:
         os.environ["REDTEAM_NO_ANIMATION"] = "1"
 
     try:
-        asyncio.run(boot_sequence())
-        asyncio.run(run_demo(args.scope))
+        asyncio.run(boot_sequence("fsociety // harnesshack — reconocimiento autorizado"))
+        asyncio.run(
+            run_demo(
+                args.scope,
+                host_target=args.target,
+                require_signature=not args.allow_unsigned,
+                secret_env=args.secret_env,
+            )
+        )
     except Exception as exc:  # noqa: BLE001
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)

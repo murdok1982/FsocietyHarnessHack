@@ -22,5 +22,11 @@ __pycache__/
 # cliente) y artefactos generados; solo el .example.yaml se versiona.
 redteam/authorized_scope.yaml
 redteam/vector_db/
+redteam/api/*.db
+redteam/api/*.db-*
+redteam/api/*.db-wal
+redteam/api/*.db-shm
+reports/
+data/
 redteam_report.md
 *_report.md

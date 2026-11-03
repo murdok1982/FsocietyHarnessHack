@@ -36,7 +36,7 @@ class OSINTAgent(Agent):
         except (ScopeViolation, Exception) as exc:  # noqa: BLE001
             await self.emit(
                 "osint.error",
-                {"target": target, "error": str(exc)},
+                {"target": target, "skill": "subdomain_enum", "error": str(exc)},
                 type="error",
                 correlation_id=event.correlation_id,
             )
@@ -52,7 +52,11 @@ class OSINTAgent(Agent):
         except Exception as exc:  # noqa: BLE001
             await self.emit(
                 "osint.error",
-                {"target": target, "error": str(exc)},
+                {
+                    "target": target,
+                    "skill": "metadata_harvester",
+                    "error": str(exc),
+                },
                 type="error",
                 correlation_id=event.correlation_id,
             )

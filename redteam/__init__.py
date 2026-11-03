@@ -7,4 +7,4 @@ explícito. Ver redteam/README.md para el detalle de qué queda fuera de
 este paquete y por qué.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

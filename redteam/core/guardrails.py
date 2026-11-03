@@ -19,7 +19,10 @@ parámetro `target`.
 from __future__ import annotations
 
 import functools
+import hashlib
+import hmac
 import ipaddress
+import json
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -39,21 +42,88 @@ class ScopePolicy:
     engagement: str
     authorized_until: date
     targets: tuple[str, ...]
+    signature: str | None = None
 
     @classmethod
-    def from_yaml(cls, path: str | Path) -> "ScopePolicy":
+    def from_yaml(
+        cls,
+        path: str | Path,
+        *,
+        secret: str | None = None,
+        require_signature: bool = False,
+    ) -> "ScopePolicy":
+        """Carga el alcance y, si procede, verifica su firma HMAC-SHA256.
+
+        ``require_signature=False`` mantiene compatibilidad con alcances de
+        laboratorio sin firmar. En modo live debe usarse ``True``.
+        """
         data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        policy = cls.from_dict(data, source=str(path))
+        if require_signature and not policy.signature:
+            raise ScopeViolation(f"{path}: el alcance no está firmado")
+        if policy.signature:
+            if not secret:
+                raise ScopeViolation(
+                    f"{path}: el alcance está firmado pero falta el secreto "
+                    "(REDTEAM_SCOPE_SECRET)"
+                )
+            policy.verify_or_raise(secret, source=str(path))
+        return policy
+
+    @classmethod
+    def from_dict(cls, data: Any, *, source: str = "<dict>") -> "ScopePolicy":
         if not isinstance(data, dict):
-            raise ValueError(f"YAML de alcance inválido: {path}")
+            raise ValueError(f"YAML de alcance inválido: {source}")
         try:
             engagement = str(data["engagement"])
             authorized_until = _parse_date(data["authorized_until"])
-            targets = tuple(str(t).strip() for t in data["targets"])
+            targets = tuple(str(target).strip() for target in data["targets"])
         except KeyError as exc:
-            raise ValueError(f"falta la clave obligatoria {exc} en {path}") from exc
+            raise ValueError(f"falta la clave obligatoria {exc} en {source}") from exc
         if not targets:
-            raise ValueError(f"{path}: 'targets' no puede estar vacío")
-        return cls(engagement=engagement, authorized_until=authorized_until, targets=targets)
+            raise ValueError(f"{source}: 'targets' no puede estar vacío")
+        signature = str(data.get("signature", "")).strip() or None
+        return cls(
+            engagement=engagement,
+            authorized_until=authorized_until,
+            targets=targets,
+            signature=signature,
+        )
+
+    @property
+    def signed(self) -> bool:
+        return bool(self.signature)
+
+    def canonical_payload(self) -> str:
+        """Representación estable que se firma (sin el propio campo signature)."""
+        return json.dumps(
+            {
+                "engagement": self.engagement,
+                "authorized_until": self.authorized_until.isoformat(),
+                "targets": list(self.targets),
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
+
+    def sign(self, secret: str) -> str:
+        if not secret:
+            raise ValueError("el secreto de firma no puede estar vacío")
+        return hmac.new(
+            secret.encode("utf-8"),
+            self.canonical_payload().encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+
+    def verify_signature(self, secret: str) -> bool:
+        if not self.signature or not secret:
+            return False
+        return hmac.compare_digest(self.signature, self.sign(secret))
+
+    def verify_or_raise(self, secret: str, *, source: str = "<scope>") -> None:
+        if not self.verify_signature(secret):
+            raise ScopeViolation(f"{source}: firma de alcance inválida")
 
     def is_expired(self, *, today: date | None = None) -> bool:
         return (today or date.today()) > self.authorized_until
@@ -72,6 +142,27 @@ class ScopePolicy:
             if target.endswith("." + entry_norm):
                 return True
         return False
+
+
+def sign_scope_file(
+    path: str | Path,
+    secret: str,
+    *,
+    output_path: str | Path | None = None,
+) -> Path:
+    """Firma un YAML de alcance y lo escribe (in-place por defecto)."""
+    source = Path(path)
+    data = yaml.safe_load(source.read_text(encoding="utf-8"))
+    policy = ScopePolicy.from_dict(data, source=str(source))
+    if not isinstance(data, dict):
+        raise ValueError(f"YAML de alcance inválido: {source}")
+    data["signature"] = policy.sign(secret)
+    destination = Path(output_path) if output_path else source
+    destination.write_text(
+        yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )
+    return destination
 
 
 def _parse_date(value: Any) -> date:
@@ -105,33 +196,54 @@ def check_target(policy: ScopePolicy, target: str) -> None:
 
 
 class HarnessGuardrails:
-    """Allowlist de laboratorio para la kill chain simulada.
+    """Envoltorio de alcance para demos locales y misiones API.
 
-    Es un envoltorio mínimo sobre :class:`ScopePolicy` pensado para demos
-    locales: no sustituye a un alcance firmado en un engagement real. Solo
-    autoriza los hosts/CIDR de ``allowed_scopes`` y nunca habilita acciones
-    ofensivas reales por sí mismo.
+    Puede construirse desde una allowlist explícita o desde un
+    :class:`ScopePolicy` cargado de YAML. No habilita ninguna acción ofensiva:
+    solo decide si un target está autorizado.
     """
 
     def __init__(
         self,
-        allowed_scopes: list[str] | tuple[str, ...],
+        allowed_scopes: list[str] | tuple[str, ...] | None = None,
         *,
+        policy: ScopePolicy | None = None,
         engagement: str = "lab-simulation",
         authorized_until: date | None = None,
     ) -> None:
-        if not allowed_scopes:
-            raise ValueError("allowed_scopes no puede estar vacío")
-        self.engagement = engagement
-        self.allowed_scopes = tuple(str(scope).strip() for scope in allowed_scopes)
-        self.policy = ScopePolicy(
-            engagement=engagement,
-            authorized_until=authorized_until or date(2099, 12, 31),
-            targets=self.allowed_scopes,
+        if policy is not None:
+            self.policy = policy
+        else:
+            if not allowed_scopes:
+                raise ValueError("allowed_scopes no puede estar vacío")
+            self.policy = ScopePolicy(
+                engagement=engagement,
+                authorized_until=authorized_until or date(2099, 12, 31),
+                targets=tuple(str(scope).strip() for scope in allowed_scopes),
+            )
+        self.engagement = self.policy.engagement
+        self.allowed_scopes = self.policy.targets
+
+    @classmethod
+    def from_yaml(
+        cls,
+        path: str | Path,
+        *,
+        secret: str | None = None,
+        require_signature: bool = False,
+    ) -> "HarnessGuardrails":
+        return cls(
+            policy=ScopePolicy.from_yaml(
+                path, secret=secret, require_signature=require_signature
+            )
         )
 
+    @property
+    def signed(self) -> bool:
+        return self.policy.signed
+
     def validate_target(self, target: str) -> bool:
-        """Devuelve ``True`` solo si ``target`` cae dentro de la allowlist."""
+        """Devuelve ``True`` solo si ``target`` cae dentro del alcance."""
         try:
             check_target(self.policy, target)
         except ScopeViolation:

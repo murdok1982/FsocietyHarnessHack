@@ -69,9 +69,11 @@ class FullKillChainOrchestrator:
         return forward
 
     async def _on_finished(self, event: Event) -> None:
+        mode = event.payload.get("mode", "simulation")
         logger.info(
-            "=== Misión %s completada: 7/7 fases (simulación, sin acciones reales) ===",
+            "=== Misión %s completada: 7/7 fases (modo %s; fases 3-7 simuladas) ===",
             event.correlation_id,
+            mode,
         )
         self._finished.set()
 
@@ -80,6 +82,7 @@ class FullKillChainOrchestrator:
         target: str,
         *,
         attack_profile: str = "full_kill_chain_simulated",
+        mission_id: str | None = None,
     ) -> str:
         """Valida el alcance, arranca la fase 1 y devuelve el ``mission_id``."""
         if not self.guardrails.validate_target(target):
@@ -89,7 +92,7 @@ class FullKillChainOrchestrator:
             )
 
         self._finished.clear()
-        mission_id = str(uuid.uuid4())
+        mission_id = mission_id or str(uuid.uuid4())
         self._mission_id = mission_id
         payload: dict[str, Any] = {
             "mission_id": mission_id,
