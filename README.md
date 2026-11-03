@@ -16,6 +16,12 @@
   </a>
 </p>
 
+> **Estado: EN PRUEBAS (WIP) — esta versión no es la definitiva.**
+> El añadido `redteam/killchain/` es una **simulación de laboratorio**: no
+> genera payloads ejecutables, no envía phishing, no explota sistemas, no
+> abre C2, no exfiltra datos ni borra logs. Consulta [`STATUS.md`](STATUS.md)
+> para el alcance exacto y las limitaciones.
+
 A **harness** is the system around a model that enables it to act as an agent:
 prompts, tools, memory, skills, orchestration, and more. **Harnessing** is the
 process of optimizing that system.

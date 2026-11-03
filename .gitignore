@@ -17,3 +17,10 @@ __pycache__/
 !/dependencies/README.md
 !/dependencies/PINNED.md
 !/dependencies/ASSETS.json
+
+# redteam: alcance real de engagements (puede contener info sensible del
+# cliente) y artefactos generados; solo el .example.yaml se versiona.
+redteam/authorized_scope.yaml
+redteam/vector_db/
+redteam_report.md
+*_report.md

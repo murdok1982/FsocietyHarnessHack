@@ -1,0 +1,88 @@
+# Especificación formal SDD — OSINT Agent (reconocimiento pasivo)
+# Toda ejecución requiere que `target` esté cubierto por authorized_scope.yaml
+# vigente (ver redteam/core/guardrails.py). Este agente NO hace scraping activo
+# evasivo ni bypass de CAPTCHA/WAF: solo fuentes públicas pasivas.
+
+agent: osint_agent
+version: "0.1.0"
+description: >
+  Recolección pasiva de información de dominios/organizaciones autorizados
+  a partir de fuentes públicas (Certificate Transparency, cabeceras HTTP,
+  robots.txt) y escaneo de secretos en repositorios propios.
+
+skills:
+  - name: subdomain_enum
+    description: Enumera subdominios vía Certificate Transparency (crt.sh).
+    input_schema:
+      type: object
+      required: [target]
+      properties:
+        target:
+          type: string
+          description: Dominio autorizado, ej. "example.com"
+    output_schema:
+      type: object
+      properties:
+        target: { type: string }
+        subdomains: { type: array, items: { type: string } }
+        source: { type: string, const: "crt.sh" }
+    failure_modes:
+      - scope_violation: target fuera de authorized_scope.yaml
+      - network_error: crt.sh no responde o rate-limit
+      - empty_result: no hay certificados públicos para el dominio
+
+  - name: metadata_harvester
+    description: Extrae cabeceras HTTP públicas y robots.txt para fingerprinting pasivo.
+    input_schema:
+      type: object
+      required: [target]
+      properties:
+        target: { type: string }
+    output_schema:
+      type: object
+      properties:
+        target: { type: string }
+        headers: { type: object }
+        robots_txt: { type: string, nullable: true }
+    failure_modes:
+      - scope_violation
+      - connection_timeout
+      - tls_error
+
+  - name: secret_scanner
+    description: >
+      Escanea el historial de un repositorio git LOCAL (propiedad del usuario)
+      buscando patrones de secretos (API keys, claves privadas, tokens).
+      No opera contra repositorios de terceros sin autorización explícita.
+    input_schema:
+      type: object
+      required: [repo_path]
+      properties:
+        repo_path: { type: string, description: "Ruta local al repo a auditar" }
+    output_schema:
+      type: object
+      properties:
+        repo_path: { type: string }
+        findings:
+          type: array
+          items:
+            type: object
+            properties:
+              file: { type: string }
+              line: { type: integer }
+              pattern_name: { type: string }
+              snippet_redacted: { type: string }
+    failure_modes:
+      - not_a_git_repo
+      - path_not_found
+
+constraints:
+  - "Toda invocación con parámetro 'target' pasa por guardrails.enforce_scope."
+  - "Prohibido: rotación de fingerprint TLS/JA3, bypass de CAPTCHA, evasión de WAF."
+  - "Solo fuentes pasivas/públicas; cero tráfico de explotación."
+
+events_published:
+  - "osint.subdomain.found"
+  - "osint.metadata.collected"
+  - "osint.secret.detected"
+  - "osint.error"

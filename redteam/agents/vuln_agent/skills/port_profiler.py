@@ -1,0 +1,62 @@
+"""Wrapper de nmap para escaneo de puertos/servicios contra targets autorizados.
+
+Invoca el binario `nmap` del sistema vía subprocess (no reimplementa un
+scanner propio). Exige que el target esté en el alcance autorizado antes
+de ejecutar nada: ver `redteam/core/guardrails.py`.
+
+Requiere tener `nmap` instalado y accesible en PATH.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+import shutil
+from typing import Any
+
+from redteam.core.guardrails import ScopePolicy, enforce_scope
+
+
+class NmapNotInstalled(RuntimeError):
+    pass
+
+
+_PORT_LINE_RE = re.compile(
+    r"^(?P<port>\d+)/(?P<proto>\w+)\s+open\s+(?P<service>\S+)(?:\s+(?P<version>.*))?$"
+)
+
+
+async def port_profiler(*, target: str, ports: str = "top-1000") -> dict[str, Any]:
+    if shutil.which("nmap") is None:
+        raise NmapNotInstalled(
+            "nmap no está instalado o no está en PATH. Instálalo para usar este skill."
+        )
+
+    port_arg = ["--top-ports", "1000"] if ports == "top-1000" else ["-p", ports]
+    cmd = ["nmap", "-sV", "-T4", *port_arg, target]
+
+    proc = await asyncio.create_subprocess_exec(
+        *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+    )
+    stdout, stderr = await proc.communicate()
+    if proc.returncode != 0:
+        raise RuntimeError(f"nmap falló ({proc.returncode}): {stderr.decode(errors='ignore')}")
+
+    open_ports: list[dict[str, Any]] = []
+    for line in stdout.decode(errors="ignore").splitlines():
+        match = _PORT_LINE_RE.match(line.strip())
+        if match:
+            open_ports.append(
+                {
+                    "port": int(match.group("port")),
+                    "protocol": match.group("proto"),
+                    "service": match.group("service"),
+                    "version": (match.group("version") or "").strip() or None,
+                }
+            )
+
+    return {"target": target, "open_ports": open_ports}
+
+
+def with_scope(policy: ScopePolicy):
+    return enforce_scope(policy)(port_profiler)

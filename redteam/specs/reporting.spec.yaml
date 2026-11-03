@@ -1,0 +1,43 @@
+# Especificación formal SDD — Reporting Agent
+# Sustituye a los agentes de exfiltración/limpieza forense del diseño original
+# (ver redteam/README.md: ambos quedaron fuera por ser técnicas anti-forenses/
+# de exfiltración reales). Este agente solo consolida hallazgos en un informe.
+
+agent: reporting_agent
+version: "0.1.0"
+description: >
+  Consolida los hallazgos emitidos por osint_agent y vuln_agent durante una
+  misión (mismo correlation_id) en un informe Markdown apto para entrega
+  al cliente del engagement.
+
+skills:
+  - name: report_generator
+    description: Genera un informe Markdown a partir de una lista de hallazgos.
+    input_schema:
+      type: object
+      required: [engagement, findings]
+      properties:
+        engagement: { type: string }
+        findings:
+          type: array
+          items:
+            type: object
+            properties:
+              severity: { type: string, enum: [info, low, medium, high, critical] }
+              title: { type: string }
+              description: { type: string }
+              evidence: { type: string, nullable: true }
+    output_schema:
+      type: object
+      properties:
+        markdown: { type: string }
+        finding_count: { type: integer }
+    failure_modes:
+      - empty_findings
+
+constraints:
+  - "No incluye instrucciones de explotación ni payloads en el informe generado."
+  - "El informe es evidencia para el cliente/equipo defensivo, no un artefacto operativo."
+
+events_published:
+  - "report.generated"

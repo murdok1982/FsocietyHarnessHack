@@ -1,0 +1,12 @@
+# Copia este fichero a authorized_scope.yaml y rellénalo con el alcance
+# REAL de tu engagement autorizado antes de ejecutar cualquier skill que
+# toque red (subdomain_enum, metadata_harvester, port_profiler).
+#
+# redteam/core/guardrails.py bloquea con ScopeViolation cualquier target
+# que no esté aquí o si authorized_until ya pasó.
+
+engagement: "demo-interna"
+authorized_until: "2026-12-31"
+targets:
+  - "example.com"      # dominio reservado por IANA para documentación/pruebas
+  # - "192.0.2.0/24"    # bloque TEST-NET-1 (RFC 5737), también reservado para pruebas
