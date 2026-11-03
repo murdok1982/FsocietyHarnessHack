@@ -21,6 +21,9 @@ class InitialAccessAgent(SimulatedPhaseAgent):
             "vector_type": "simulated_spear_phishing",
             "payload_delivered": False,
             "target_acknowledged": False,
+            "attempted": False,
+            "success": False,
+            "capability": "not_implemented",
             "note": "no se envía tráfico real",
         }
         await self._complete(

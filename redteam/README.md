@@ -124,6 +124,14 @@ memory = MemoryManager(
 )
 ```
 
+## Banderas de no ejecución
+
+Los stubs de las fases 3–7 publican siempre `simulated: true`,
+`attempted: false`, `success: false` y `capability: "not_implemented"`.
+Además, sus resultados sensibles quedan en `False` / `not_attempted` y un
+test comprueba que su código fuente no usa red, subprocess, sockets ni
+escritura de artefactos (`redteam/tests/test_simulated_agents_safety.py`).
+
 ## Límites
 
 Siguen **fuera del paquete** las implementaciones reales de:

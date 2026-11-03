@@ -39,6 +39,9 @@ class SimulatedPhaseAgent(Agent):
         payload = dict(event.payload)
         payload.update(results)
         payload["simulated"] = True
+        payload["attempted"] = False
+        payload["success"] = False
+        payload["capability"] = "not_implemented"
         payload["phase"] = self.phase_label
         payload["agent"] = self.name
 

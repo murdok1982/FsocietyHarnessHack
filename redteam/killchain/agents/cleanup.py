@@ -21,6 +21,9 @@ class ExfiltrationCleanupAgent(SimulatedPhaseAgent):
             "data_exfiltrated": False,
             "event_logs_cleared": False,
             "environment_restored": True,
+            "attempted": False,
+            "success": False,
+            "capability": "not_implemented",
             "note": "no se modifica el sistema",
         }
         await self._complete(

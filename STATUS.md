@@ -41,8 +41,9 @@ siguen siendo **simulación**.
 `redteam/killchain/` **no ejecuta acciones ofensivas reales**. No genera
 payloads ejecutables, no envía phishing, no explota sistemas, no abre canales
 C2, no evade EDR, no exfiltra datos y no borra logs. Todos los resultados de
-esas fases llevan `simulated: True` y los campos sensibles quedan en `False`
-o `not_attempted`.
+esas fases llevan `simulated: True`, `attempted: False`, `success: False` y
+`capability: "not_implemented"`; los campos sensibles quedan en `False` o
+`not_attempted`.
 
 Las implementaciones reales de esas capacidades **no forman parte de este
 repositorio** y no se van a añadir como funcionalidad genérica reutilizable.
