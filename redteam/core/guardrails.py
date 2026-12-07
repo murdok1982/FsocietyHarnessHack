@@ -172,7 +172,14 @@ def _parse_date(value: Any) -> date:
 
 
 def _is_cidr(value: str) -> bool:
-    return "/" in value and all(part.replace(".", "").isdigit() for part in value.split("/")[:1])
+    """Return True for a valid IPv4/IPv6 network in CIDR notation."""
+    if "/" not in value:
+        return False
+    try:
+        ipaddress.ip_network(value, strict=False)
+    except ValueError:
+        return False
+    return True
 
 
 def _ip_in_cidr(ip_str: str, cidr: str) -> bool:
