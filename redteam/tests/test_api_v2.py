@@ -140,6 +140,27 @@ def test_v2_tenant_engagements_events_and_evidence(tmp_path: Path) -> None:
         assert fetched.json()["sha256"] == evidence.sha256
 
         assert client.get("/api/v2/metrics", headers=admin).status_code == 200
+        surface = client.get(
+            "/api/v2/engagements/eng-1/attack-surface", headers=admin
+        )
+        assert surface.status_code == 200
+        assert surface.json() == []
+        assert client.get("/api/v2/agents", headers=admin).json() == []
+        decisions = client.get("/api/v2/policy/decisions", headers=admin)
+        assert decisions.status_code == 200
+        settings = client.get("/api/v2/settings", headers=admin)
+        assert settings.status_code == 200
+        assert settings.json()["authorization_secret"] == "[REDACTED]"
+
+        created_ioc = client.post(
+            "/api/v2/engagements/eng-1/cti",
+            headers=admin,
+            json={"value": "evil.example", "source": "test", "tlp": "amber"},
+        )
+        assert created_ioc.status_code == 201, created_ioc.text
+        cti = client.get("/api/v2/engagements/eng-1/cti", headers=admin)
+        assert cti.status_code == 200
+        assert cti.json()[0]["value"] == "evil.example"
 
 
 def test_v2_is_tenant_isolated(tmp_path: Path) -> None:
