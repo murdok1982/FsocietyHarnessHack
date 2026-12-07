@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 
 from redteam.agents.osint_agent.skills import metadata_harvester as metadata_module
-from redteam.core.network import LegacyNetworkError, PinnedResponse, pinned_get, resolve_public_ips
 from redteam.agents.osint_agent.skills.secret_scanner import secret_scanner
 from redteam.agents.vuln_agent.skills import port_profiler as port_module
 from redteam.core.guardrails import ScopePolicy, ScopeViolation, check_target
+from redteam.core.network import LegacyNetworkError, PinnedResponse, pinned_get, resolve_public_ips
 
 
 def _policy(targets: tuple[str, ...]) -> ScopePolicy:
