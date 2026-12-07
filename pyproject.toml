@@ -4,10 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fsociety-harness-hack"
-version = "0.2.0"
-description = "FsocietyHarnessHack: fork WIP de Harness² para orquestación de seguridad ofensiva autorizada, simulación y reporting."
+version = "0.3.0"
+description = "Fsociety: local-first, evidence-first security operations platform for authorized assessment, OSINT, CTI and defensive simulation."
 readme = "README.md"
 license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12,<3.15"
 classifiers = [
     "Programming Language :: Python :: 3.12",
@@ -19,8 +20,19 @@ classifiers = [
     "Environment :: Web Environment",
 ]
 authors = [
-    { name = "Google LLC" },
     { name = "FsocietyHarnessHack contributors" },
+]
+maintainers = [
+    { name = "FsocietyHarnessHack contributors" },
+]
+keywords = [
+    "security-operations",
+    "authorized-assessment",
+    "osint",
+    "cti",
+    "evidence",
+    "mitre-attack",
+    "local-first",
 ]
 dependencies = [
     "httpx>=0.27,<1",
@@ -28,6 +40,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+platform = [
+    "pydantic>=2,<3",
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.30,<1",
+    "cryptography>=42,<47",
+]
 render = ["openpyxl>=3.1,<4", "python-pptx>=1,<2"]
 bridge = ["litellm[proxy]==1.95.0", "fastapi==0.139.2", "google-auth==2.56.3"]
 redteam = [
@@ -40,6 +58,8 @@ dev = [
     "pytest>=8,<9",
     "pytest-asyncio>=0.24,<1",
     "ruff>=0.6,<1",
+    "pip-audit>=2.7,<3",
+    "bandit>=1.7,<2",
 ]
 
 [project.scripts]
@@ -53,18 +73,31 @@ harness2-bridge = "harness2.cli.bridge:main"
 fsociety-api = "redteam.api.server:main"
 fsociety-scope = "redteam.scope_cli:main"
 fsociety-redteam = "redteam.cli:main"
+fsociety = "fsociety.cli:main"
+
+[project.urls]
+Repository = "https://github.com/murdok1982/FsocietyHarnessHack"
+Upstream = "https://github.com/harness2/harness2"
+Security = "https://github.com/murdok1982/FsocietyHarnessHack/blob/main/SECURITY.md"
 
 [tool.setuptools.packages.find]
-include = ["harness2*", "redteam*"]
+include = ["harness2*", "redteam*", "fsociety*"]
 
 [tool.setuptools.package-data]
 "redteam" = ["authorized_scope.example.yaml", "specs/*.yaml"]
-"redteam.api" = ["static/*.html"]
+"redteam.api" = ["static/*.html", "static/*.css", "static/*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["redteam/tests", "tests"]
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = ["third_party", "dependencies"]
+extend-exclude = ["third_party", "dependencies", "tests/fixtures", "harness2/third_party"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["F401"]
