@@ -1,0 +1,258 @@
+"""Versioned, tenant-scoped platform API (v2).
+
+All resources are scoped by the authenticated user's tenant.  Engagement
+documents are the source of truth for visibility and operations.  The router
+is deliberately additive; v1 remains a compatibility API.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel, Field
+
+from fsociety.api.platform import PlatformServices
+from fsociety.domain.findings import FindingState
+from fsociety.security.authorization.models import AuthorizationContext, Operation, ScopeError
+from redteam.api.auth import current_user, require_admin
+
+
+class EngagementCreate(BaseModel):
+    engagement_id: str = Field(min_length=2, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")
+    targets: list[str] = Field(min_length=1, max_length=100)
+    operations: list[Operation] = Field(min_length=1)
+    hours: int = Field(default=24, ge=1, le=720)
+    allowed_agents: list[str] = Field(default_factory=list, max_length=50)
+    allowed_ports: list[int] = Field(default_factory=lambda: [443, 80], min_length=1, max_length=20)
+    include_subdomains: bool = True
+
+
+class EngagementOut(BaseModel):
+    doc_id: str
+    tenant_id: str
+    engagement_id: str
+    issuer: str
+    issued_at: str
+    not_before: str
+    expires_at: str
+    operations: list[str]
+    targets: list[dict[str, Any]]
+    allowed_ports: list[int]
+    allowed_agents: list[str]
+    signature: str
+    digest: str
+
+
+class RevokeRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+def _platform(request: Request) -> PlatformServices:
+    services = getattr(request.app.state, "platform", None)
+    if services is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="platform services are not configured (set FSOCIETY_AUTHORIZATION_SECRET)",
+        )
+    return services
+
+
+def _engagement_visible(
+    services: PlatformServices, *, tenant_id: str, engagement_id: str
+) -> bool:
+    return bool(
+        services.authorization.list_documents(
+            tenant_id=tenant_id, engagement_id=engagement_id
+        )
+    )
+
+
+def _require_engagement(
+    services: PlatformServices, *, tenant_id: str, engagement_id: str
+) -> None:
+    if not _engagement_visible(services, tenant_id=tenant_id, engagement_id=engagement_id):
+        raise HTTPException(status_code=404, detail="engagement no encontrado")
+
+
+def _context(
+    user: dict[str, Any],
+    *,
+    operation: Operation,
+    engagement_id: str,
+    target: str = "",
+) -> AuthorizationContext:
+    return AuthorizationContext.create(
+        tenant_id=user["tenant_id"],
+        engagement_id=engagement_id,
+        principal_id=user["id"],
+        operation=operation,
+        target=target,
+        permissions=("platform.read",) if user["role"] in {"admin", "user"} else (),
+    )
+
+
+def create_v2_router() -> APIRouter:
+    router = APIRouter(prefix="/api/v2", tags=["platform-v2"])
+
+    @router.get("/health")
+    async def health(
+        request: Request,
+        _user: dict[str, Any] = Depends(current_user),
+    ) -> dict[str, Any]:
+        return _platform(request).health()
+
+    @router.get("/engagements")
+    async def list_engagements(
+        request: Request,
+        user: dict[str, Any] = Depends(current_user),
+    ) -> list[dict[str, Any]]:
+        services = _platform(request)
+        return services.authorization.list_documents(tenant_id=user["tenant_id"])
+
+    @router.post(
+        "/engagements",
+        response_model=EngagementOut,
+        status_code=status.HTTP_201_CREATED,
+    )
+    async def create_engagement(
+        payload: EngagementCreate,
+        request: Request,
+        admin: dict[str, Any] = Depends(require_admin),
+    ) -> EngagementOut:
+        services = _platform(request)
+        try:
+            document = services.authorization.issue_document(
+                tenant_id=admin["tenant_id"],
+                engagement_id=payload.engagement_id,
+                issuer=admin["username"],
+                operations=payload.operations,
+                targets=payload.targets,
+                duration=timedelta(hours=payload.hours),
+                allowed_agents=payload.allowed_agents,
+                allowed_ports=payload.allowed_ports,
+                include_subdomains=payload.include_subdomains,
+            )
+        except (ScopeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        data = document.to_public_dict()
+        return EngagementOut(
+            doc_id=data["doc_id"],
+            tenant_id=data["tenant_id"],
+            engagement_id=data["engagement_id"],
+            issuer=data["issuer"],
+            issued_at=data["issued_at"],
+            not_before=data["not_before"],
+            expires_at=data["expires_at"],
+            operations=data["operations"],
+            targets=[
+                {
+                    "value": target["value"],
+                    "kind": target["kind"],
+                    "include_subdomains": target["include_subdomains"],
+                }
+                for target in data["targets"]
+            ],
+            allowed_ports=data["allowed_ports"],
+            allowed_agents=data["allowed_agents"],
+            signature=data["signature"],
+            digest=data["digest"],
+        )
+
+    @router.post("/engagements/{engagement_id}/revoke")
+    async def revoke_engagement(
+        engagement_id: str,
+        payload: RevokeRequest,
+        request: Request,
+        admin: dict[str, Any] = Depends(require_admin),
+    ) -> dict[str, Any]:
+        services = _platform(request)
+        _require_engagement(
+            services, tenant_id=admin["tenant_id"], engagement_id=engagement_id
+        )
+        services.authorization.revoke_engagement(
+            engagement_id, actor=admin["username"], reason=payload.reason
+        )
+        return {"status": "revoked", "engagement_id": engagement_id}
+
+    @router.get("/engagements/{engagement_id}/events")
+    async def list_events(
+        engagement_id: str,
+        request: Request,
+        user: dict[str, Any] = Depends(current_user),
+        after_seq: int = Query(default=0, ge=0),
+        limit: int = Query(default=200, ge=1, le=1000),
+    ) -> list[dict[str, Any]]:
+        services = _platform(request)
+        if not _engagement_visible(
+            services, tenant_id=user["tenant_id"], engagement_id=engagement_id
+        ):
+            raise HTTPException(status_code=404, detail="engagement no encontrado")
+        context = _context(
+            user,
+            operation=Operation.REPORT_GENERATE,
+            engagement_id=engagement_id,
+        )
+        services.authorization.check(context)
+        events = services.event_store.read(
+            engagement_id=engagement_id, after_seq=after_seq, limit=limit
+        )
+        return [event.to_dict() for event in events]
+
+    @router.get("/engagements/{engagement_id}/evidence")
+    async def list_evidence(
+        engagement_id: str,
+        request: Request,
+        user: dict[str, Any] = Depends(current_user),
+        state: FindingState | None = None,
+        limit: int = Query(default=200, ge=1, le=1000),
+    ) -> list[dict[str, Any]]:
+        services = _platform(request)
+        if not _engagement_visible(
+            services, tenant_id=user["tenant_id"], engagement_id=engagement_id
+        ):
+            raise HTTPException(status_code=404, detail="engagement no encontrado")
+        context = _context(
+            user, operation=Operation.EVIDENCE_READ, engagement_id=engagement_id
+        )
+        services.authorization.check(context)
+        records = services.evidence_store.list_evidence(
+            engagement_id=engagement_id, state=state, limit=limit
+        )
+        return [record.to_dict() for record in records]
+
+    @router.get("/evidence/{evidence_id}")
+    async def get_evidence(
+        evidence_id: str,
+        request: Request,
+        user: dict[str, Any] = Depends(current_user),
+    ) -> dict[str, Any]:
+        services = _platform(request)
+        try:
+            record = services.evidence_store.metadata(evidence_id)
+        except Exception as exc:  # noqa: BLE001 - not found boundary
+            raise HTTPException(status_code=404, detail="evidencia no encontrada") from exc
+        if not _engagement_visible(
+            services, tenant_id=user["tenant_id"], engagement_id=record.engagement_id
+        ):
+            raise HTTPException(status_code=404, detail="evidencia no encontrada")
+        context = _context(
+            user,
+            operation=Operation.EVIDENCE_READ,
+            engagement_id=record.engagement_id,
+            target=evidence_id,
+        )
+        services.authorization.check(context)
+        return services.evidence_store.read(
+            evidence_id, actor=user["username"], purpose="api-v2"
+        ).to_dict()
+
+    @router.get("/metrics")
+    async def metrics(
+        request: Request,
+        _admin: dict[str, Any] = Depends(require_admin),
+    ) -> dict[str, Any]:
+        return _platform(request).metrics.snapshot()
+
+    return router
