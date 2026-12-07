@@ -32,7 +32,7 @@ single-tenant API, and the WorkBuddy license is a legal blocker.
 - **Fix:** write once to `admin_api_key.txt` with mode 0600; log only the path.
 - **Regression:** `test_api_hardening.py::test_admin_key_is_written_to_private_file_not_logs`.
 
-### SA-003 — Hostname authorization without resolved-IP validation (HIGH, mitigated)
+### SA-003 — Hostname authorization without resolved-IP validation (HIGH, fixed)
 
 - **Evidence:** `redteam/core/guardrails.py` matched strings only. Skills then
   made their own DNS/HTTP calls, so a rebinding answer could reach a private
@@ -40,7 +40,7 @@ single-tenant API, and the WorkBuddy license is a legal blocker.
 - **Impact:** SSRF, DNS rebinding, private-network access.
 - **Fix:** new `TargetValidator` + `NetworkGateway` resolve once, reject
   non-public addresses, pin the IP, preserve SNI/Host and re-authorize redirects.
-- **Residual:** legacy `OSINTAgent`/`VulnAgent` do not use the gateway.
+- **Residual:** legacy connectors now use `redteam/core/network.py` (pinned IP, no redirects, public-address validation); they should still migrate to the full gateway for rate limits and audit.
 - **Regression:** `test_authorization_network.py` (private address, rebinding,
   IP-scope), `test_network_gateway.py` (redirects, pinning).
 
@@ -129,14 +129,13 @@ single-tenant API, and the WorkBuddy license is a legal blocker.
 - **Impact:** truncated/corrupt memory after a crash.
 - **Fix:** temp file + fsync + atomic replace.
 
-### SA-014 — No tenant isolation in legacy API (MEDIUM, open)
+### SA-014 — No tenant isolation in legacy API (MEDIUM, mitigated by v2)
 
 - **Evidence:** the legacy API uses one global scope file and one SQLite DB;
   users share the engagement. Mission ownership is enforced, but tenant
   separation is absent.
 - **Impact:** cross-customer data exposure in a multi-tenant deployment.
-- **Status:** new engine supports tenant/engagement isolation; API v2 is
-  planned. Do not deploy the legacy API for multiple customers.
+- **Status:** new engine and tenant-scoped API v2 implemented (`redteam/api/v2.py`), with v1 users carrying `tenant_id`. The legacy v1 endpoints remain single-tenant; do not deploy v1 for multiple customers.
 
 ### SA-015 — Legacy event payloads not redacted (MEDIUM, open)
 
@@ -156,8 +155,7 @@ single-tenant API, and the WorkBuddy license is a legal blocker.
 - **Evidence:** `third_party/licenses/workbuddy-bench.LICENSE` states the
   material is not intended for use within the EU.
 - **Impact:** redistribution/deployment liability.
-- **Fix:** excluded from wheels, sdist and Docker; documented in
-  `LICENSE_AUDIT.md` and `NOTICE`; legal review required.
+- **Fix:** runtime excluded from wheels, sdist and Docker; `scripts/check_licenses.py` blocks restricted runtime paths in artifacts. Adapter code is Apache-2.0. Legal review is still required before using WorkBuddy data.
 
 ### SA-018 — Upstream attribution in package metadata (LOW, fixed)
 
@@ -198,9 +196,9 @@ single-tenant API, and the WorkBuddy license is a legal blocker.
 Commands executed:
 
 ```bash
-python -m pytest redteam/tests -q          # 54 passed
-python -m pytest tests/fsociety_platform -q # 140 passed
-python -m pytest -q                         # 264 passed
+python -m pytest redteam/tests -q          # 57 passed
+python -m pytest tests/fsociety_platform -q # 153 passed
+python -m pytest -q                         # 280 passed
 ```
 
 No test was skipped, xfailed or bypassed to obtain these results.
