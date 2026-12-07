@@ -1,6 +1,6 @@
 # SPEC 015 — Reporting Engine
 
-**Status:** Partial: MD/HTML/JSON/CSV; PDF pending
+**Status:** P1 implemented: MD/HTML/JSON/CSV/PDF; workbench export pending
 
 ## 1. Business objective
 Produce deterministic, evidence-backed reports for technical and executive audiences.
