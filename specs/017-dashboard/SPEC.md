@@ -1,6 +1,6 @@
 # SPEC 017 — Professional Dashboard
 
-**Status:** Partial: legacy console
+**Status:** Partial: platform v2 workbench implemented; 14 workbenches pending
 
 ## 1. Business objective
 Give operators a dense, accessible command center for missions, evidence and policy.
