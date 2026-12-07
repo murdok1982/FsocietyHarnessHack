@@ -24,6 +24,26 @@ class NmapNotInstalled(RuntimeError):
 _PORT_LINE_RE = re.compile(
     r"^(?P<port>\d+)/(?P<proto>\w+)\s+open\s+(?P<service>\S+)(?:\s+(?P<version>.*))?$"
 )
+_PORTS_SPEC_RE = re.compile(
+    r"^(?:(?:top-1000)|(?:\d{1,5}(?:-\d{1,5})?)(?:,\d{1,5}(?:-\d{1,5})?)*)$"
+)
+
+
+def _validate_ports(ports: str) -> str:
+    value = ports.strip()
+    if not _PORTS_SPEC_RE.fullmatch(value):
+        raise ValueError(
+            "ports debe ser 'top-1000' o una lista/rango como '22,80,443' o '1-1024'"
+        )
+    for part in value.split(","):
+        if part == "top-1000":
+            continue
+        bounds = part.split("-")
+        if any(not 1 <= int(bound) <= 65535 for bound in bounds):
+            raise ValueError(f"puerto fuera de rango: {part}")
+        if len(bounds) == 2 and int(bounds[0]) > int(bounds[1]):
+            raise ValueError(f"rango de puertos invertido: {part}")
+    return value
 
 
 async def port_profiler(*, target: str, ports: str = "top-1000") -> dict[str, Any]:
@@ -31,6 +51,9 @@ async def port_profiler(*, target: str, ports: str = "top-1000") -> dict[str, An
         raise NmapNotInstalled(
             "nmap no está instalado o no está en PATH. Instálalo para usar este skill."
         )
+    ports = _validate_ports(ports)
+    if target.startswith("-") or any(character.isspace() for character in target):
+        raise ValueError(f"target inválido para nmap: {target!r}")
 
     port_arg = ["--top-ports", "1000"] if ports == "top-1000" else ["-p", ports]
     cmd = ["nmap", "-sV", "-T4", *port_arg, target]
