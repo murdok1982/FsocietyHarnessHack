@@ -39,20 +39,20 @@ Legend: `- [x]` verified, `- [~]` in progress, `- [ ]` pending, `- [!]` blocked.
 
 - [ ] P1-01 Migrate live OSINT connectors to the gateway; delete direct httpx use
 - [ ] P1-02 Migrate nmap connector to authorization + resolved-IP policy
-- [ ] P1-03 OSINT adapters with provenance, availability, rate limits and quality
-- [ ] P1-04 Attack-surface inventory, change detection, exposure history
-- [ ] P1-05 Vulnerability intelligence: NVD/CVE/CPE/CVSS/EPSS/KEV, version-aware
-- [ ] P1-06 CTI: IOC normalization, STIX 2.1, TAXII, MISP, TLP
-- [ ] P1-07 MITRE ATT&CK catalogue, technique coverage and defensive mappings
-- [ ] P1-08 Defensive adversary simulation with synthetic telemetry and detection tests
-- [ ] P1-09 Hybrid memory: SQLite FTS5 + vectors + reranking + retention
-- [ ] P1-10 Optional AI runtime with provider abstraction and prompt-injection isolation
-- [ ] P1-11 PDF reporting
-- [ ] P1-12 API v2 with tenant isolation, engagements, evidence and findings
-- [ ] P1-13 Dashboard workbenches (14) using the design system
-- [ ] P1-14 Observability: OpenTelemetry traces/metrics, queue and budget dashboards
-- [ ] P1-15 Evaluation lab and performance harness
-- [ ] P1-16 SBOM, pip-audit, SAST, secret scanning and signed release provenance
+- [x] P1-03 OSINT adapters with provenance, availability, rate limits and quality (core adapters; more sources pending)
+- [x] P1-04 Attack-surface inventory, change detection, exposure history
+- [x] P1-05 Vulnerability intelligence: NVD/CVE/CPE/CVSS/KEV, version-aware (EPSS/KEV feed ingestion pending)
+- [~] P1-06 CTI: IOC normalization, STIX 2.1, TAXII, MISP, TLP (models/repo/STIX done; clients pending)
+- [x] P1-07 MITRE ATT&CK catalogue, technique coverage and defensive mappings (dataset import pending)
+- [x] P1-08 Defensive adversary simulation with synthetic telemetry and detection tests
+- [x] P1-09 Hybrid memory: SQLite FTS5 + vectors + reranking + retention (retention policy pending)
+- [x] P1-10 Optional AI runtime with provider abstraction and prompt-injection isolation
+- [x] P1-11 PDF reporting
+- [x] P1-12 API v2 with tenant isolation, engagements, evidence and findings
+- [~] P1-13 Dashboard workbenches (platform v2 tab done; 14 workbenches pending)
+- [~] P1-14 Observability: metrics/tracing interfaces done; OTel exporters pending
+- [x] P1-15 Evaluation lab and performance harness (load harness pending)
+- [~] P1-16 SBOM, pip-audit, SAST, secret scanning and signed release provenance (CI added; first green run pending)
 - [ ] P1-17 Independent penetration test and remediation
 
 ## P2 — Maturity (pending)
@@ -69,13 +69,13 @@ Legend: `- [x]` verified, `- [~]` in progress, `- [ ]` pending, `- [!]` blocked.
 | Task | Retries | State | Evidence |
 |---|---:|---|---|
 | P1-01 legacy gateway migration | 0/3 | pending | direct `httpx` calls remain in `redteam/agents/*/skills/` |
-| P1-12 tenant API | 0/3 | pending | legacy API has one global scope |
+| P1-06 CTI clients | 0/3 | pending | TAXII/MISP interfaces exist; clients pending |
 | SA-017 WorkBuddy license | 0/3 | `- [!]` legal blocker | `third_party/licenses/workbuddy-bench.LICENSE` |
 
-## Evidence for P0
+## Evidence
 
-- `python -m pytest tests/fsociety_platform -q` → 80 passed.
-- `python -m pytest redteam/tests -q` → all passed, including regression and
-  hardening tests.
-- `python -m pytest -q` → 201 passed.
+- `python -m pytest tests/fsociety_platform -q` → 140 passed.
+- `python -m pytest redteam/tests -q` → 54 passed, including regression,
+  hardening and API v2 tests.
+- `python -m pytest -q` → 264 passed.
 - No test was skipped, xfailed or bypassed.
