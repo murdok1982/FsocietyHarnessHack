@@ -95,3 +95,36 @@ Status is verified only by executable evidence. Planned criteria remain `[ ]`.
 - [ ] AC-68 Full 14-workbench dashboard.
 - [ ] AC-69 OpenTelemetry metrics/traces.
 - [ ] AC-70 Evaluation lab and load tests.
+
+## P1 — Intelligence and product capabilities (0.4.0)
+
+- [x] AC-71 OSINT adapters use the gateway and link observations to evidence.
+- [x] AC-72 OSINT adapter failures/timeouts are isolated and reported without fabricated data.
+- [x] AC-73 Attack-surface ingestion produces a deterministic baseline snapshot.
+- [x] AC-74 Added/removed assets and technologies are detected on the next ingest.
+- [x] AC-75 Vulnerability CPE/version matches are `INFERRED`, never auto-validated.
+- [x] AC-76 KEV/EPSS/CVSS ranking and duplicate CVE deduplication work.
+- [x] AC-77 NVD 2.0 parsing uses the gateway with the passive operation.
+- [x] AC-78 IOC normalization/defanging and TLP sharing policy are enforced.
+- [x] AC-79 STIX 2.1 supported indicators parse; unsupported patterns are reported.
+- [x] AC-80 CTI repository is tenant-scoped and TLP-filtered.
+- [x] AC-81 ATT&CK catalogue validates tactics/techniques and reports unknown ids.
+- [x] AC-82 Coverage analytics report covered, missing and unknown techniques.
+- [x] AC-83 Simulation events are always labelled and detection coverage is deterministic.
+- [x] AC-84 Simulation source has no execution/network/offensive primitives.
+- [x] AC-85 Hybrid memory retrieves with FTS5 + vectors and isolates tenant/namespace.
+- [x] AC-86 Memory deletion and hostile query strings are handled safely.
+- [x] AC-87 AI claims require evidence or an explicit hypothesis label.
+- [x] AC-88 Prompt injection is flagged and untrusted content is wrapped as data.
+- [x] AC-89 AI budgets/timeouts/model allowlists are enforced.
+- [x] AC-90 PDF reports are valid, paginated, escaped and simulation-labelled.
+- [x] AC-91 API v2 scopes engagements/events/evidence by tenant.
+- [x] AC-92 API v2 exposes signed document issuance and revocation.
+- [x] AC-93 Metrics are bounded/redacted and tracing records success/errors.
+- [x] AC-94 Evaluation lab isolates case failures and detects regressions.
+- [x] AC-95 Dashboard platform tab exposes v2 tenant/engagement/evidence/health states.
+- [ ] AC-96 Concrete TAXII/MISP clients.
+- [ ] AC-97 Full ATT&CK/EPSS/KEV dataset ingestion.
+- [ ] AC-98 14-workbench dashboard and accessibility audit.
+- [ ] AC-99 OpenTelemetry exporters.
+- [ ] AC-100 Specialist AI agents and independent review.
