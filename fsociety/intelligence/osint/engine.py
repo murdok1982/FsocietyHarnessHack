@@ -12,7 +12,6 @@ from fsociety.infrastructure.network.gateway import NetworkGateway
 from fsociety.intelligence.osint.models import (
     AdapterResult,
     CollectionReport,
-    Observation,
     OsintAdapter,
 )
 from fsociety.security.authorization.engine import AuthorizationPolicyEngine
