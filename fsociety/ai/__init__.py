@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from fsociety.ai.agents import (
+    SPECIALISTS,
+    AiAnalystAgent,
+    build_manifest,
+    register_ai_agents,
+)
 from fsociety.ai.providers import EchoProvider, GatewayProvider, OllamaProvider
 from fsociety.ai.runtime import (
     AiBudgetExceeded,
@@ -20,6 +26,8 @@ from fsociety.ai.runtime import (
 )
 
 __all__ = [
+    "SPECIALISTS",
+    "AiAnalystAgent",
     "AiBudgetExceeded",
     "AiClaim",
     "AiConclusion",
@@ -27,6 +35,7 @@ __all__ = [
     "AiOutputError",
     "AiRuntime",
     "AiTaskContract",
+    "build_manifest",
     "EchoProvider",
     "GatewayProvider",
     "InjectionAssessment",
@@ -35,5 +44,6 @@ __all__ = [
     "ModelResponse",
     "OllamaProvider",
     "PromptInjectionGuard",
+    "register_ai_agents",
     "TokenBudget",
 ]
