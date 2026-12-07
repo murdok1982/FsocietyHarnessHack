@@ -39,11 +39,28 @@ def parse_stix_bundle(
     tlp: Tlp = Tlp.AMBER,
     default_confidence: float = 0.6,
 ) -> StixParseResult:
-    if not isinstance(bundle, Mapping) or bundle.get("type") != "bundle":
+    if not isinstance(bundle, Mapping) or bundle.get("type") not in {"bundle", None}:
         return StixParseResult(errors=("not a STIX 2.1 bundle",))
+    return parse_stix_objects(
+        bundle.get("objects", []),
+        source=source,
+        tlp=tlp,
+        default_confidence=default_confidence,
+    )
+
+
+def parse_stix_objects(
+    objects: Any,
+    *,
+    source: str = "stix",
+    tlp: Tlp = Tlp.AMBER,
+    default_confidence: float = 0.6,
+) -> StixParseResult:
+    if not isinstance(objects, list):
+        return StixParseResult(errors=("STIX objects must be a list",))
     iocs: list[Ioc] = []
     errors: list[str] = []
-    for obj in bundle.get("objects", []):
+    for obj in objects:
         if not isinstance(obj, Mapping) or obj.get("type") != "indicator":
             continue
         pattern = str(obj.get("pattern", ""))
