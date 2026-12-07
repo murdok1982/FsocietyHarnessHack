@@ -7,7 +7,7 @@ patterns are skipped and reported in ``errors``; they are never guessed.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Mapping
 
 from fsociety.intelligence.cti.models import Ioc, IocType, Tlp
