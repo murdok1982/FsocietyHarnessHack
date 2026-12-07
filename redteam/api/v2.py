@@ -20,8 +20,14 @@ from fsociety.intelligence.osint.engine import OsintExecutionContext
 from fsociety.intelligence.vulnerability.models import VulnerabilityIntelligence
 from fsociety.intelligence.vulnerability.nvd import NvdAdapter
 from fsociety.memory.hybrid import MemoryNamespace
-from fsociety.simulation.scenario import Detection, DetectionObjective, Scenario, SimulationEngine, SyntheticEvent
 from fsociety.security.authorization.models import AuthorizationContext, Operation, ScopeError
+from fsociety.simulation.scenario import (
+    Detection,
+    DetectionObjective,
+    Scenario,
+    SimulationEngine,
+    SyntheticEvent,
+)
 from redteam.api.auth import current_user, require_admin
 
 
