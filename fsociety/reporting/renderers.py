@@ -43,6 +43,7 @@ class ReportFormat(str, Enum):
     HTML = "html"
     JSON = "json"
     CSV = "csv"
+    PDF = "pdf"
 
 
 class ReportError(ValueError):
@@ -340,7 +341,7 @@ def render_csv(report: Report) -> str:
     return buffer.getvalue()
 
 
-def render(report: Report, report_format: ReportFormat | str) -> str:
+def render(report: Report, report_format: ReportFormat | str) -> str | bytes:
     fmt = ReportFormat(report_format)
     if fmt is ReportFormat.JSON:
         return render_json(report)
@@ -350,6 +351,10 @@ def render(report: Report, report_format: ReportFormat | str) -> str:
         return render_html(report)
     if fmt is ReportFormat.CSV:
         return render_csv(report)
+    if fmt is ReportFormat.PDF:
+        from fsociety.reporting.pdf import render_pdf
+
+        return render_pdf(report)
     raise ReportError(f"unsupported report format: {report_format}")
 
 
