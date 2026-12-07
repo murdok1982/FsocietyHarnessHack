@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     username TEXT NOT NULL UNIQUE,
     role TEXT NOT NULL CHECK (role IN ('admin', 'user')),
+    tenant_id TEXT NOT NULL DEFAULT 'default',
     key_id TEXT NOT NULL UNIQUE,
     key_salt TEXT NOT NULL,
     key_hash TEXT NOT NULL,
@@ -63,6 +64,7 @@ CREATE INDEX IF NOT EXISTS idx_missions_owner ON missions(owner_id, created_at);
 """
 
 _USER_MIGRATIONS = {
+    "tenant_id": "ALTER TABLE users ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'",
     "expires_at": "ALTER TABLE users ADD COLUMN expires_at TEXT",
     "revoked_at": "ALTER TABLE users ADD COLUMN revoked_at TEXT",
     "rotated_at": "ALTER TABLE users ADD COLUMN rotated_at TEXT",
@@ -140,12 +142,16 @@ class Database:
         role: str = "user",
         api_key: str | None = None,
         expires_at: str | None = None,
+        tenant_id: str = "default",
     ) -> dict[str, Any]:
         if role not in {"admin", "user"}:
             raise ValueError("role debe ser 'admin' o 'user'")
         username = username.strip()
         if not username:
             raise ValueError("username no puede estar vacío")
+        tenant_id = tenant_id.strip()
+        if not tenant_id:
+            raise ValueError("tenant_id no puede estar vacío")
 
         key = api_key or self._new_api_key()
         key_id, secret = self._split_api_key(key)
@@ -153,9 +159,19 @@ class Database:
         user_id = str(uuid4())
         try:
             self._write(
-                "INSERT INTO users (id, username, role, key_id, key_salt, key_hash, "
-                "active, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)",
-                (user_id, username, role, key_id, salt_hex, hash_hex, _now(), expires_at),
+                "INSERT INTO users (id, username, role, tenant_id, key_id, key_salt, "
+                "key_hash, active, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                (
+                    user_id,
+                    username,
+                    role,
+                    tenant_id,
+                    key_id,
+                    salt_hex,
+                    hash_hex,
+                    _now(),
+                    expires_at,
+                ),
             )
         except sqlite3.IntegrityError as exc:
             raise ValueError(f"usuario o API key ya existe: {username}") from exc
@@ -163,6 +179,7 @@ class Database:
             "id": user_id,
             "username": username,
             "role": role,
+            "tenant_id": tenant_id,
             "active": True,
             "created_at": _now(),
             "expires_at": expires_at,
@@ -263,6 +280,7 @@ class Database:
             "id": row["id"],
             "username": row["username"],
             "role": row["role"],
+            "tenant_id": row["tenant_id"],
             "active": bool(row["active"]),
             "created_at": row["created_at"],
             "expires_at": row["expires_at"],
