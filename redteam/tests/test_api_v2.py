@@ -215,6 +215,50 @@ def test_v2_tenant_engagements_events_and_evidence(tmp_path: Path) -> None:
         assert found.status_code == 200, found.text
         assert found.json()[0]["record"]["text"].startswith("OpenSSH")
 
+        report_payload = {
+            "title": "Assessment",
+            "format": "markdown",
+            "findings": [
+                {
+                    "finding_id": "f-1",
+                    "asset": "example.com",
+                    "title": "Exposed service",
+                    "description": "Observed with evidence.",
+                    "severity": "high",
+                    "state": "observed",
+                    "confidence": 0.8,
+                    "source": "test",
+                    "evidence_ids": [evidence.evidence_id],
+                }
+            ],
+        }
+        report = client.post(
+            "/api/v2/engagements/eng-1/reports", headers=admin, json=report_payload
+        )
+        assert report.status_code == 200, report.text
+        assert "Exposed service" in report.text
+        pdf_payload = dict(report_payload, format="pdf")
+        pdf = client.post(
+            "/api/v2/engagements/eng-1/reports", headers=admin, json=pdf_payload
+        )
+        assert pdf.status_code == 200, pdf.text
+        assert pdf.content.startswith(b"%PDF")
+
+        mitre = client.post(
+            "/api/v2/mitre/coverage",
+            headers=admin,
+            json={
+                "catalog": {
+                    "version": "test",
+                    "tactics": [{"id": "TA0001", "name": "Initial Access", "shortname": "initial-access"}],
+                    "techniques": [{"id": "T1566", "name": "Phishing", "tactics": ["initial-access"]}],
+                },
+                "techniques": ["T1566"],
+            },
+        )
+        assert mitre.status_code == 200, mitre.text
+        assert mitre.json()["coverage_ratio"] == 1.0
+
 
 def test_v2_is_tenant_isolated(tmp_path: Path) -> None:
     platform = _platform(tmp_path)
