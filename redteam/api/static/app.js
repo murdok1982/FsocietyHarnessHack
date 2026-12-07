@@ -3,6 +3,7 @@
   const state = {
     apiKey: sessionStorage.getItem("fsociety_api_key") || "",
     missions: [],
+    engagements: [],
     selected: null,
     timer: null,
   };
@@ -67,6 +68,7 @@
   function logout() {
     state.apiKey = "";
     state.missions = [];
+    state.engagements = [];
     state.selected = null;
     sessionStorage.removeItem("fsociety_api_key");
     if (state.timer) { clearInterval(state.timer); state.timer = null; }
@@ -79,6 +81,7 @@
     state.apiKey = key;
     try {
       await loadAll();
+      await loadPlatform().catch(() => undefined);
       sessionStorage.setItem("fsociety_api_key", key);
       setConnected(true);
       showError("");
@@ -262,6 +265,141 @@
     }
   }
 
+
+  function showView(name) {
+    const missions = name === "missions";
+    $("missions-view").hidden = !missions;
+    $("platform-view").hidden = missions;
+    for (const button of document.querySelectorAll(".tab")) {
+      const active = button.dataset.view === name;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+    }
+    if (!missions) loadPlatform().catch((error) => showError(error.message));
+  }
+
+  function renderTenant(me) {
+    const box = $("tenant-meta");
+    box.replaceChildren(
+      el("span", "k", "tenant"), el("span", "", me.tenant_id || "default"),
+      el("span", "k", "role"), el("span", "", me.role),
+      el("span", "k", "user"), el("span", "", me.username),
+    );
+  }
+
+  async function loadPlatform() {
+    const me = await api("/api/v1/users/me");
+    renderTenant(me);
+    let health;
+    try {
+      health = await api("/api/v2/health");
+    } catch (error) {
+      $("platform-health").replaceChildren(el("span", "k", "status"), el("span", "", "v2 no configurada"));
+      $("engagements-empty").hidden = false;
+      $("engagements-empty").textContent = "API v2 no configurada: define FSOCIETY_AUTHORIZATION_SECRET";
+      return;
+    }
+    $("platform-health").replaceChildren(
+      el("span", "k", "environment"), el("span", "", health.environment),
+      el("span", "k", "events"), el("span", "", String(health.events)),
+      el("span", "k", "event chain"), el("span", "", health.event_chain_valid ? "valid" : "INVALID"),
+      el("span", "k", "evidence"), el("span", "", String(health.evidence)),
+      el("span", "k", "audit chain"), el("span", "", health.audit_chain_valid ? "valid" : "INVALID"),
+      el("span", "k", "dead letters"), el("span", "", String(health.dead_letters)),
+    );
+    const engagements = await api("/api/v2/engagements");
+    state.engagements = engagements;
+    renderEngagements();
+  }
+
+  function renderEngagements() {
+    const body = $("engagements-body");
+    body.replaceChildren();
+    const engagements = state.engagements || [];
+    $("engagements-empty").hidden = engagements.length > 0;
+    for (const doc of engagements) {
+      const tr = el("tr");
+      tr.addEventListener("click", () => openEngagement(doc.engagement_id).catch((e) => showError(e.message)));
+      tr.append(
+        el("td", "mono small", doc.engagement_id),
+        el("td", "small", doc.tenant_id),
+        el("td", "small muted", fmtDate(doc.expires_at)),
+        el("td", "small", (doc.operations || []).join(", ")),
+      );
+      body.appendChild(tr);
+    }
+  }
+
+  async function openEngagement(id) {
+    const engagements = state.engagements || [];
+    const doc = engagements.find((item) => item.engagement_id === id);
+    if (!doc) return;
+    const [events, evidence] = await Promise.all([
+      api(`/api/v2/engagements/${encodeURIComponent(id)}/events`),
+      api(`/api/v2/engagements/${encodeURIComponent(id)}/evidence`),
+    ]);
+    $("platform-detail").hidden = false;
+    const meta = $("engagement-meta");
+    meta.replaceChildren(
+      el("span", "k", "document"), el("span", "small mono", doc.doc_id),
+      el("span", "k", "tenant"), el("span", "", doc.tenant_id),
+      el("span", "k", "expires"), el("span", "", fmtDate(doc.expires_at)),
+      el("span", "k", "targets"), el("span", "small", (doc.targets || []).map((target) => target.value).join(", ")),
+      el("span", "k", "ports"), el("span", "small", (doc.allowed_ports || []).join(", ")),
+      el("span", "k", "digest"), el("span", "small mono", doc.digest.slice(0, 24) + "…"),
+    );
+    const eventBox = $("platform-events");
+    eventBox.replaceChildren();
+    if (!events.length) eventBox.appendChild(el("div", "empty", "sin eventos durables"));
+    for (const event of events) {
+      const node = el("div", "event");
+      node.append(
+        el("span", "topic", event.event_type),
+        el("span", "meta", `${event.source} · ${fmtDate(event.timestamp_utc)}`),
+      );
+      const payload = el("pre", "", JSON.stringify(event.payload, null, 2));
+      if (payload.textContent.length > 1400) payload.textContent = payload.textContent.slice(0, 1400) + "\n…";
+      node.appendChild(payload);
+      eventBox.appendChild(node);
+    }
+    const evidenceBox = $("platform-evidence");
+    evidenceBox.replaceChildren();
+    if (!evidence.length) evidenceBox.appendChild(el("div", "empty", "sin evidencia registrada"));
+    for (const item of evidence) {
+      const node = el("div", "event");
+      node.append(
+        el("span", "topic", item.kind),
+        el("span", "meta", `${item.source} · ${item.state}`),
+      );
+      const pre = el("pre", "", `sha256: ${item.sha256}\nsize: ${item.size}\nmethod: ${item.collection_method}`);
+      node.appendChild(pre);
+      evidenceBox.appendChild(node);
+    }
+  }
+
+  async function createEngagement(event) {
+    event.preventDefault();
+    showError("");
+    const payload = {
+      engagement_id: $("engagement-id").value.trim(),
+      targets: $("engagement-targets").value.split(",").map((v) => v.trim()).filter(Boolean),
+      operations: $("engagement-operations").value.split(",").map((v) => v.trim()).filter(Boolean),
+      hours: Number($("engagement-hours").value || 24),
+    };
+    try {
+      await api("/api/v2/engagements", { method: "POST", body: JSON.stringify(payload) });
+      await loadPlatform();
+      showView("platform");
+    } catch (error) {
+      showError(error.message);
+    }
+  }
+
+  for (const button of document.querySelectorAll(".tab")) {
+    button.addEventListener("click", () => showView(button.dataset.view));
+  }
+  $("platform-refresh").addEventListener("click", () => loadPlatform().catch((e) => showError(e.message)));
+  $("engagement-form").addEventListener("submit", createEngagement);
   $("connect-btn").addEventListener("click", connect);
   $("api-key").addEventListener("keydown", (event) => { if (event.key === "Enter") connect(); });
   $("logout-btn").addEventListener("click", logout);
@@ -271,7 +409,7 @@
   $("cancel-btn").addEventListener("click", cancelMission);
 
   if (state.apiKey) {
-    loadAll().then(() => setConnected(true)).catch(() => logout());
+    loadAll().then(() => { setConnected(true); return loadPlatform().catch(() => undefined); }).catch(() => logout());
   } else {
     setConnected(false);
   }
