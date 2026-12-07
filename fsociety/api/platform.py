@@ -5,10 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from fsociety.agents.registry import AgentRegistry
+from fsociety.assessment.attack_surface import AttackSurfaceService
 from fsociety.config import PlatformSettings
 from fsociety.infrastructure.persistence.event_store import EventStore
 from fsociety.infrastructure.persistence.evidence_store import EvidenceStore
 from fsociety.infrastructure.persistence.sqlite import SqliteDatabase
+from fsociety.intelligence.cti.repository import CtiRepository
+from fsociety.memory.hybrid import HybridMemoryStore
 from fsociety.observability.metrics import MetricsRegistry
 from fsociety.security.authorization.audit import SqliteAuditLog
 from fsociety.security.authorization.engine import AuthorizationPolicyEngine
@@ -24,6 +28,10 @@ class PlatformServices:
     evidence_store: EvidenceStore
     audit_log: SqliteAuditLog
     metrics: MetricsRegistry
+    attack_surface: AttackSurfaceService
+    cti: CtiRepository
+    memory: HybridMemoryStore
+    agents: AgentRegistry
 
     def health(self) -> dict[str, Any]:
         return {
@@ -61,6 +69,10 @@ def build_platform_services(settings: PlatformSettings | None = None) -> Platfor
         evidence_store=EvidenceStore(resolved.evidence_db_path),
         audit_log=audit,
         metrics=MetricsRegistry(),
+        attack_surface=AttackSurfaceService(resolved.data_dir / "attack_surface.db"),
+        cti=CtiRepository(resolved.data_dir / "cti.db"),
+        memory=HybridMemoryStore(resolved.data_dir / "memory.db"),
+        agents=AgentRegistry(),
     )
 
 
