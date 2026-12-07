@@ -36,22 +36,30 @@ notes.
   an in-memory tracer.
 - Evaluation lab: deterministic cases, exact/containment scoring, per-case
   failure isolation and baseline/current regression comparison.
-- Dashboard platform tab: tenant, engagement issuance, durable events, evidence
-  and platform health with loading/empty/error states.
+- Dashboard platform/intelligence tabs: tenant, engagement issuance, durable
+  events, evidence, health, attack surface, CTI, agents, policy, settings and
+  metrics with loading/empty/error states.
+- Legacy live connectors now use a pinned IP helper with Host/SNI preservation,
+  public-address validation and redirect refusal (OSINT, crt.sh, NVD, nmap).
+- Concrete TAXII 2.1 and MISP clients over the gateway.
+- EPSS CSV and CISA KEV JSON ingestion/enrichment.
+- Twelve specialist AI analyst agents with evidence contracts.
+- JSONL and OTLP/HTTP metrics exporters.
+- Local SBOM generator, license/artifact guard and SQLite backup/restore
+  scripts.
 
 ### Changed
 
-- Version 0.4.0; 264 tests passing (140 platform, 54 redteam).
+- Version 0.4.0; 280 tests passing (153 platform, 57 redteam).
 - Authorization adds the `ai_inference` operation.
 - README, specs, factory docs and CI counts updated for P1.
 
 ### Still open
 
-- Legacy live connectors still bypass the gateway (security blocker).
-- TAXII/MISP concrete clients, full ATT&CK dataset import, EPSS/KEV feed
-  ingestion, full 14-workbench dashboard, OTel exporters, specialized AI
-  agents, multi-process storage, SBOM/release automation and independent
-  penetration test remain pending.
+- Legacy connectors pin IPs but still use the compatibility helper rather than
+  the full gateway (rate limiting/audit unification pending).
+- Full ATT&CK dataset import, 14-workbench dashboard, multi-process storage,
+  signed release provenance and independent penetration test remain pending.
 - WorkBuddy territorial restriction remains a legal blocker.
 
 ## [0.3.0] — 2026-12-07
