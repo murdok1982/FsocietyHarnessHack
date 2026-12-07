@@ -1,6 +1,6 @@
 # SPEC 010 — MITRE ATT&CK Integration
 
-**Status:** Planned
+**Status:** P1 implemented: catalogue and coverage; official dataset import pending
 
 ## 1. Business objective
 Map findings and simulations to ATT&CK techniques and defensive coverage.
