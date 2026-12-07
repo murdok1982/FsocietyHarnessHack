@@ -16,12 +16,13 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY pyproject.toml README.md LICENSE /app/
+COPY pyproject.toml README.md LICENSE NOTICE /app/
 COPY redteam /app/redteam
+COPY fsociety /app/fsociety
 COPY main.py /app/main.py
 
 RUN pip install --upgrade pip \
-    && pip install ".[redteam]" \
+    && pip install ".[redteam,platform]" \
     && useradd --create-home --uid 10001 fsociety \
     && mkdir -p /app/data /app/reports /app/redteam/vector_db \
     && chown -R fsociety:fsociety /app
