@@ -1,6 +1,6 @@
 # SPEC 021 — Quality Assurance
 
-**Status:** P0 suite implemented; expansion ongoing
+**Status:** P0 suite implemented; P1 expanded to 264 tests
 
 ## 1. Business objective
 Prove behavior with deterministic unit/integration/security tests and explicit traceability.
