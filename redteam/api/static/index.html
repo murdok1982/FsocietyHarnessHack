@@ -38,6 +38,12 @@
   </section>
 
   <section id="app" hidden>
+    <div class="tabs" role="tablist" aria-label="views">
+      <button class="tab active" id="tab-missions" data-view="missions" role="tab" aria-selected="true">missions</button>
+      <button class="tab" id="tab-platform" data-view="platform" role="tab" aria-selected="false">platform v2</button>
+    </div>
+
+    <section id="missions-view">
     <div class="grid">
       <aside>
         <div class="panel">
@@ -94,9 +100,63 @@
       <div class="kv" id="detail-meta"></div>
       <h2 class="mt-22">// event stream</h2>
       <div class="events" id="events"></div>
-      <div class="report" id="report-box" hidden>
+        <div class="report" id="report-box" hidden>
         <h2>// report</h2>
         <pre id="report-content"></pre>
+      </div>
+    </section>
+    </section>
+
+    <section id="platform-view" hidden>
+      <div class="grid">
+        <aside>
+          <div class="panel">
+            <h2>// tenant</h2>
+            <div class="kv" id="tenant-meta"></div>
+          </div>
+          <div class="panel mt-18">
+            <h2>// issue engagement</h2>
+            <form id="engagement-form">
+              <label for="engagement-id">engagement id</label>
+              <input id="engagement-id" required placeholder="eng-2026-001" autocomplete="off">
+              <label for="engagement-targets">targets (comma)</label>
+              <input id="engagement-targets" required placeholder="example.com" autocomplete="off">
+              <label for="engagement-operations">operations (comma)</label>
+              <input id="engagement-operations" value="passive_osint,http_request,evidence_read,report_generate" autocomplete="off">
+              <label for="engagement-hours">hours</label>
+              <input id="engagement-hours" type="number" min="1" max="720" value="24">
+              <div class="row mt-16">
+                <button type="submit">issue signed scope</button>
+              </div>
+              <p class="small muted mt-8">Solo admin. La firma HMAC se genera en el servidor; el secreto nunca se envía al navegador.</p>
+            </form>
+          </div>
+          <div class="panel mt-18">
+            <h2>// platform health</h2>
+            <div class="kv" id="platform-health"></div>
+          </div>
+        </aside>
+
+        <section class="panel">
+          <div class="row mb-8">
+            <h2 class="m-0">// engagements</h2>
+            <span class="spacer"></span>
+            <button class="ghost" id="platform-refresh">refresh</button>
+          </div>
+          <table>
+            <thead><tr><th>engagement</th><th>tenant</th><th>expires</th><th>operations</th></tr></thead>
+            <tbody id="engagements-body"></tbody>
+          </table>
+          <div class="empty" id="engagements-empty">sin documentos de autorización</div>
+          <div id="platform-detail" hidden>
+            <h2 class="mt-22">// authorization detail</h2>
+            <div class="kv" id="engagement-meta"></div>
+            <h2 class="mt-22">// events</h2>
+            <div class="events" id="platform-events"></div>
+            <h2 class="mt-22">// evidence</h2>
+            <div class="events" id="platform-evidence"></div>
+          </div>
+        </section>
       </div>
     </section>
   </section>
