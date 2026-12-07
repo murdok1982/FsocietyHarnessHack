@@ -1,6 +1,6 @@
 # SPEC 016 — API and Identity Security
 
-**Status:** P0 implemented; API v2 tenant isolation pending
+**Status:** P1 implemented: v2 tenant API; OIDC pending
 
 ## 1. Business objective
 Expose the platform over a hardened API with strong identity lifecycle and secure defaults.
