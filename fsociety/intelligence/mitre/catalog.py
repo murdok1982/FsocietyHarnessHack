@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from fsociety.shared.canonical import sha256_bytes, canonical_json
+from fsociety.shared.canonical import canonical_json, sha256_bytes
 
 
 @dataclass(frozen=True, slots=True)
