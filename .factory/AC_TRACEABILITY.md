@@ -60,4 +60,8 @@ documented manual review. Criteria AC-62 onwards are explicitly open.
 | AC-93 | `fsociety/observability/` | `test_observability.py` |
 | AC-94 | `fsociety/evaluation/` | `test_evaluation_lab.py` |
 | AC-95 | dashboard platform tab | `test_api_hardening.py` (assets/CSP) |
-| AC-96..100 | pending | — |
+| AC-96 | `cti/taxii.py`, `cti/misp.py` | `test_cti_feeds.py` |
+| AC-97 | EPSS/KEV feeds done; full ATT&CK dataset import pending | `test_vulnerability_feeds.py` |
+| AC-98 | platform/intelligence tabs done; 14 workbenches pending | `test_api_hardening.py` |
+| AC-99 | `observability/exporters.py` | `test_observability_exporters.py` |
+| AC-100 | `ai/agents.py` | `test_ai_agents.py` |
