@@ -1,4 +1,4 @@
-# Estado del proyecto: P0 verificado, pre-producción
+# Estado del proyecto: P0 + P1 core verificados, pre-producción
 
 > **No es un producto listo para producción.** La base de seguridad P0 está
 > implementada y con tests, pero la migración live, la API multi-tenant v2, el
@@ -12,7 +12,7 @@
 ningún gobierno o agencia y no debe presentarse como una herramienta oficial
 de hacking gubernamental.
 
-## Qué hay ahora mismo (0.3.0)
+## Qué hay ahora mismo (0.4.0)
 
 - El benchmark original **Harness²** de Google (Apache-2.0), conservado.
 - `fsociety/`, núcleo de seguridad nuevo:
@@ -30,6 +30,9 @@ de hacking gubernamental.
     simulación terminal;
   - reporting determinista MD/HTML/JSON/CSV;
   - configuración tipada y CLI de operador.
+- Motores P1: OSINT, attack surface, vulnerabilidad/NVD, CTI/STIX, MITRE,
+  simulación defensiva, memoria híbrida, runtime de IA opcional, PDF, API v2
+  tenant-scoped, métricas/tracing, evaluation lab y workbench platform.
 - `redteam/`, capa legacy conservada:
   - bus de eventos y kill chain simulada;
   - guardrails de alcance con YAML firmado HMAC-SHA256;
@@ -79,7 +82,8 @@ Abre `http://127.0.0.1:8000`.
 - Pentest independiente.
 - SBOM/pip-audit/SAST/secret scan con primera ejecución verde.
 - Revisión legal del material WorkBuddy (restricción UE).
-- PDF, dashboard de 14 workbenches, OTel, CTI/MITRE/simulation, IA opcional.
+- TAXII/MISP concretos, datasets completos, 14 workbenches, exportadores OTel,
+  agentes IA especializados, SBOM/pentest y revisión legal.
 
 ## Licencia y procedencia
 
