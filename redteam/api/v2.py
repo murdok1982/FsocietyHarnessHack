@@ -10,16 +10,18 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
 from fsociety.api.platform import PlatformServices
 from fsociety.domain.findings import FindingState
 from fsociety.intelligence.cti.models import Ioc, Tlp
+from fsociety.intelligence.mitre.catalog import CoverageAnalyzer, MitreCatalog
 from fsociety.intelligence.osint.engine import OsintExecutionContext
 from fsociety.intelligence.vulnerability.models import VulnerabilityIntelligence
 from fsociety.intelligence.vulnerability.nvd import NvdAdapter
 from fsociety.memory.hybrid import MemoryNamespace
+from fsociety.reporting.renderers import ReportFinding, ReportFormat, build_report, render
 from fsociety.security.authorization.models import AuthorizationContext, Operation, ScopeError
 from fsociety.simulation.scenario import (
     Detection,
@@ -81,6 +83,35 @@ class MemoryCreate(BaseModel):
     namespace: MemoryNamespace = MemoryNamespace.INTELLIGENCE
     kind: str = Field(default="note", min_length=1, max_length=80)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class MitreCoverageRequest(BaseModel):
+    catalog: dict[str, Any]
+    techniques: list[str] = Field(default_factory=list, max_length=200)
+
+
+class ReportFindingIn(BaseModel):
+    finding_id: str
+    asset: str
+    title: str
+    description: str
+    severity: str
+    state: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    source: str
+    evidence_ids: list[str] = Field(default_factory=list)
+    impact: str = ""
+    remediation: str = ""
+    references: list[str] = Field(default_factory=list)
+    simulated: bool = False
+
+
+class ReportRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    report_type: str = Field(default="technical", max_length=80)
+    format: ReportFormat = ReportFormat.MARKDOWN
+    findings: list[ReportFindingIn] = Field(default_factory=list, max_length=1000)
+    include_evidence_annex: bool = False
 
 
 class IocCreate(BaseModel):
@@ -525,6 +556,63 @@ def create_v2_router() -> APIRouter:
             top_k=top_k,
         )
         return [hit.to_dict() for hit in hits]
+
+
+    @router.post("/mitre/coverage")
+    async def mitre_coverage(
+        payload: MitreCoverageRequest,
+        request: Request,
+        _admin: dict[str, Any] = Depends(require_admin),
+    ) -> dict[str, Any]:
+        try:
+            catalog = MitreCatalog.from_dict(payload.catalog)
+            report = CoverageAnalyzer(catalog).analyze(payload.techniques)
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return report.to_dict()
+
+    @router.post("/engagements/{engagement_id}/reports")
+    async def generate_report(
+        engagement_id: str,
+        payload: ReportRequest,
+        request: Request,
+        user: dict[str, Any] = Depends(current_user),
+    ) -> Response:
+        services = _platform(request)
+        if not _engagement_visible(
+            services, tenant_id=user["tenant_id"], engagement_id=engagement_id
+        ):
+            raise HTTPException(status_code=404, detail="engagement no encontrado")
+        services.authorization.check(
+            _context(user, operation=Operation.REPORT_GENERATE, engagement_id=engagement_id)
+        )
+        try:
+            findings = tuple(ReportFinding(**item.model_dump()) for item in payload.findings)
+            report = build_report(
+                report_id=f"report-{engagement_id}",
+                title=payload.title,
+                engagement_id=engagement_id,
+                tenant_id=user["tenant_id"],
+                report_type=payload.report_type,
+                findings=findings,
+                evidence_manifest=(
+                    services.evidence_store.manifest(engagement_id=engagement_id)
+                    if payload.include_evidence_annex
+                    else None
+                ),
+            )
+            content = render(report, payload.format)
+        except Exception as exc:  # noqa: BLE001 - report boundary
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        media_types = {
+            ReportFormat.MARKDOWN: "text/markdown; charset=utf-8",
+            ReportFormat.HTML: "text/html; charset=utf-8",
+            ReportFormat.JSON: "application/json",
+            ReportFormat.CSV: "text/csv; charset=utf-8",
+            ReportFormat.PDF: "application/pdf",
+        }
+        body = content.encode("utf-8") if isinstance(content, str) else content
+        return Response(content=body, media_type=media_types[payload.format])
 
     @router.get("/agents")
     async def agents(
