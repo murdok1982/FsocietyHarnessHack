@@ -15,7 +15,12 @@ redteam/authorized_scope.yaml
 redteam/vector_db
 redteam/api/*.db
 redteam/api/*.db-*
+third_party/wb_runner
+third_party/jb_runner
+third_party/lab_runner
+.factory
 *.md
 !README.md
 !STATUS.md
 !redteam/README.md
+!NOTICE
