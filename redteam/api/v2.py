@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from fsociety.api.platform import PlatformServices
 from fsociety.domain.findings import FindingState
 from fsociety.intelligence.cti.models import Ioc, Tlp
+from fsociety.evaluation.lab import EvalCase, EvaluationLab
 from fsociety.intelligence.mitre.catalog import CoverageAnalyzer, MitreCatalog
 from fsociety.intelligence.osint.engine import OsintExecutionContext
 from fsociety.intelligence.vulnerability.models import VulnerabilityIntelligence
@@ -112,6 +113,16 @@ class ReportRequest(BaseModel):
     format: ReportFormat = ReportFormat.MARKDOWN
     findings: list[ReportFindingIn] = Field(default_factory=list, max_length=1000)
     include_evidence_annex: bool = False
+
+
+class EvaluationCaseIn(BaseModel):
+    case_id: str = Field(min_length=1, max_length=128)
+    expected: Any
+    actual: Any
+
+
+class EvaluationRequest(BaseModel):
+    cases: list[EvaluationCaseIn] = Field(min_length=1, max_length=500)
 
 
 class IocCreate(BaseModel):
@@ -613,6 +624,24 @@ def create_v2_router() -> APIRouter:
         }
         body = content.encode("utf-8") if isinstance(content, str) else content
         return Response(content=body, media_type=media_types[payload.format])
+
+
+    @router.post("/evaluation")
+    async def run_evaluation(
+        payload: EvaluationRequest,
+        request: Request,
+        _admin: dict[str, Any] = Depends(require_admin),
+    ) -> dict[str, Any]:
+        cases = [
+            EvalCase(
+                case_id=item.case_id,
+                input={"actual": item.actual},
+                expected=item.expected,
+            )
+            for item in payload.cases
+        ]
+        report = EvaluationLab().run(cases, lambda case: case.input["actual"])
+        return report.to_dict()
 
     @router.get("/agents")
     async def agents(
