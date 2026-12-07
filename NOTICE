@@ -1,0 +1,20 @@
+FsocietyHarnessHack
+Copyright 2026 FsocietyHarnessHack contributors
+
+This product includes software developed by third parties. The original
+Harness² benchmark (Google LLC) is preserved under the Apache License 2.0;
+see README.upstream.md and third_party/licenses/.
+
+Third-party components and licenses
+-----------------------------------
+- Harness² (Google LLC) — Apache-2.0. Preserved as the upstream benchmark.
+- opencode — MIT. See third_party/licenses/opencode.LICENSE.
+- Harvey Labs benchmark fixtures — MIT. See third_party/licenses/harvey-labs.LICENSE.
+- Job Bench Eval — Apache-2.0. See third_party/licenses/job-bench-eval.LICENSE.
+- WorkBuddy Bench (Tencent) — custom license with a territorial restriction.
+  It is NOT intended for use within the European Union. It is not part of the
+  Python wheels produced by this repository. Do not redistribute it or deploy
+  it without independent legal review. See third_party/licenses/workbuddy-bench.LICENSE.
+
+Fsociety is an independent, unofficial fork. It is not affiliated with,
+sponsored by, or endorsed by Google LLC, any government, or any agency.
