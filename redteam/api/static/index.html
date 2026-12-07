@@ -179,6 +179,14 @@
               <input id="intel-product" placeholder="nginx" autocomplete="off">
               <input id="intel-version" placeholder="1.25.0" autocomplete="off">
             </div>
+            <label for="intel-techniques">techniques (comma)</label>
+            <input id="intel-techniques" value="T1046" autocomplete="off">
+            <div class="row mt-8">
+              <button class="ghost" data-intel="simulation">simulation</button>
+              <button class="ghost" data-intel="memory">memory</button>
+            </div>
+            <label for="intel-memory">memory query</label>
+            <input id="intel-memory" placeholder="SSH port 22" autocomplete="off">
             <div class="row mt-16">
               <button class="ghost" data-intel="attack-surface">attack surface</button>
               <button class="ghost" data-intel="cti">cti</button>
