@@ -91,3 +91,31 @@ with tenant isolation. The v2 contract will be additive and documented in
 - CORS empty unless configured; wildcard + credentials rejected.
 - Health endpoints are rate-limit exempt; all other `/api/` paths are limited.
 - SQLite errors and internal exceptions are never returned to clients.
+
+## API v2 (implemented)
+
+All v2 resources are scoped by the authenticated user's `tenant_id`.
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/api/v2/health` | user | platform store/chain health |
+| GET | `/api/v2/engagements` | user | tenant-visible signed documents |
+| POST | `/api/v2/engagements` | admin | issue a signed engagement document |
+| POST | `/api/v2/engagements/{id}/revoke` | admin | revoke an engagement |
+| GET | `/api/v2/engagements/{id}/events` | user | durable event stream |
+| GET | `/api/v2/engagements/{id}/evidence` | user | evidence metadata |
+| GET | `/api/v2/evidence/{id}` | user | evidence metadata + access log |
+| GET | `/api/v2/engagements/{id}/attack-surface` | user | assets/technologies |
+| GET/POST | `/api/v2/engagements/{id}/cti` | user/admin | list/add IOCs |
+| POST | `/api/v2/engagements/{id}/osint` | admin | authorized passive collection |
+| POST | `/api/v2/engagements/{id}/vulnerabilities` | admin | NVD/CPE correlation (inferred) |
+| POST | `/api/v2/engagements/{id}/simulation` | admin | defensive synthetic scenario |
+| GET/POST | `/api/v2/engagements/{id}/memory` | user/admin | hybrid memory search/add |
+| GET | `/api/v2/agents` | admin | registered agent manifests |
+| GET | `/api/v2/policy/decisions` | admin | authorization decision audit |
+| GET | `/api/v2/settings` | admin | redacted platform settings |
+| GET | `/api/v2/metrics` | admin | bounded metrics snapshot |
+
+Document persistence across process restarts is still in-memory for v2
+authorization documents; the audit log records registration. This is a known
+limitation tracked in `TASKS.md`.
