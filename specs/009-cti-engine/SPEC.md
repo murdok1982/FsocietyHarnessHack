@@ -1,6 +1,6 @@
 # SPEC 009 — CTI Engine
 
-**Status:** Planned
+**Status:** Partial: IOC/STIX/repository implemented; TAXII/MISP clients pending
 
 ## 1. Business objective
 Normalise and contextualise threat intelligence with provenance and sharing controls.
