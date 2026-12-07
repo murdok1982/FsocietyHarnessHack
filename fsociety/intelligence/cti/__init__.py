@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from fsociety.intelligence.cti.feeds import CtiFeed, FeedConfig, MispFeed, TaxiiFeed
 from fsociety.intelligence.cti.misp import MispClient, MispResult, parse_misp_attributes
-from fsociety.intelligence.cti.taxii import TaxiiClient, TaxiiResult
 from fsociety.intelligence.cti.models import (
     Ioc,
     IocType,
@@ -19,6 +18,7 @@ from fsociety.intelligence.cti.stix import (
     parse_stix_bundle,
     parse_stix_objects,
 )
+from fsociety.intelligence.cti.taxii import TaxiiClient, TaxiiResult
 
 __all__ = [
     "CtiFeed",
