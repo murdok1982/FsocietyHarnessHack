@@ -267,15 +267,48 @@
 
 
   function showView(name) {
-    const missions = name === "missions";
-    $("missions-view").hidden = !missions;
-    $("platform-view").hidden = missions;
+    for (const view of ["missions", "platform", "intelligence"]) {
+      $(view + "-view").hidden = view !== name;
+    }
     for (const button of document.querySelectorAll(".tab")) {
       const active = button.dataset.view === name;
       button.classList.toggle("active", active);
       button.setAttribute("aria-selected", active ? "true" : "false");
     }
-    if (!missions) loadPlatform().catch((error) => showError(error.message));
+    if (name === "platform") loadPlatform().catch((error) => showError(error.message));
+  }
+
+  async function loadIntel(kind) {
+    const title = $("intel-title");
+    const output = $("intel-output");
+    const state = $("intel-state");
+    const engagement = $("intel-engagement").value.trim();
+    const needsEngagement = ["attack-surface", "cti"].includes(kind);
+    if (needsEngagement && !engagement) {
+      showError("Introduce un engagement id para este workbench.");
+      return;
+    }
+    const paths = {
+      "attack-surface": `/api/v2/engagements/${encodeURIComponent(engagement)}/attack-surface`,
+      cti: `/api/v2/engagements/${encodeURIComponent(engagement)}/cti`,
+      agents: "/api/v2/agents",
+      policy: "/api/v2/policy/decisions",
+      settings: "/api/v2/settings",
+      metrics: "/api/v2/metrics",
+    };
+    title.textContent = `// ${kind}`;
+    state.textContent = "loading";
+    output.textContent = "";
+    try {
+      const data = await api(paths[kind]);
+      output.textContent = JSON.stringify(data, null, 2);
+      state.textContent = Array.isArray(data) && data.length === 0 ? "empty" : "ok";
+      showError("");
+    } catch (error) {
+      state.textContent = "error";
+      output.textContent = error.message;
+      showError(error.message);
+    }
   }
 
   function renderTenant(me) {
@@ -400,6 +433,9 @@
   }
   $("platform-refresh").addEventListener("click", () => loadPlatform().catch((e) => showError(e.message)));
   $("engagement-form").addEventListener("submit", createEngagement);
+  for (const button of document.querySelectorAll("[data-intel]")) {
+    button.addEventListener("click", () => loadIntel(button.dataset.intel));
+  }
   $("connect-btn").addEventListener("click", connect);
   $("api-key").addEventListener("keydown", (event) => { if (event.key === "Enter") connect(); });
   $("logout-btn").addEventListener("click", logout);
