@@ -41,6 +41,7 @@
     <div class="tabs" role="tablist" aria-label="views">
       <button class="tab active" id="tab-missions" data-view="missions" role="tab" aria-selected="true">missions</button>
       <button class="tab" id="tab-platform" data-view="platform" role="tab" aria-selected="false">platform v2</button>
+      <button class="tab" id="tab-intelligence" data-view="intelligence" role="tab" aria-selected="false">intelligence</button>
     </div>
 
     <section id="missions-view">
@@ -156,6 +157,39 @@
             <h2 class="mt-22">// evidence</h2>
             <div class="events" id="platform-evidence"></div>
           </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="intelligence-view" hidden>
+      <div class="grid">
+        <aside>
+          <div class="panel">
+            <h2>// workbenches</h2>
+            <label for="intel-engagement">engagement id</label>
+            <input id="intel-engagement" placeholder="eng-2026-001" autocomplete="off">
+            <div class="row mt-16">
+              <button class="ghost" data-intel="attack-surface">attack surface</button>
+              <button class="ghost" data-intel="cti">cti</button>
+            </div>
+            <div class="row mt-8">
+              <button class="ghost" data-intel="agents">agents</button>
+              <button class="ghost" data-intel="policy">policy</button>
+            </div>
+            <div class="row mt-8">
+              <button class="ghost" data-intel="settings">settings</button>
+              <button class="ghost" data-intel="metrics">metrics</button>
+            </div>
+            <p class="small muted mt-8">Datos reales de la API v2. Sin métricas decorativas ni estados simulados.</p>
+          </div>
+        </aside>
+        <section class="panel">
+          <div class="row mb-8">
+            <h2 class="m-0" id="intel-title">// intelligence</h2>
+            <span class="spacer"></span>
+            <span class="small muted" id="intel-state">idle</span>
+          </div>
+          <pre class="events intel-output" id="intel-output">Selecciona un workbench.</pre>
         </section>
       </div>
     </section>
