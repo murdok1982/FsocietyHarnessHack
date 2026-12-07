@@ -37,22 +37,22 @@ Legend: `- [x]` verified, `- [~]` in progress, `- [ ]` pending, `- [!]` blocked.
 
 ## P1 — Product capabilities (pending)
 
-- [ ] P1-01 Migrate live OSINT connectors to the gateway; delete direct httpx use
-- [ ] P1-02 Migrate nmap connector to authorization + resolved-IP policy
+- [~] P1-01 Migrate live OSINT connectors to the gateway (pinned helper done; full gateway pending)
+- [~] P1-02 Migrate nmap connector to authorization + resolved-IP policy (pinned IP done; gateway audit pending)
 - [x] P1-03 OSINT adapters with provenance, availability, rate limits and quality (core adapters; more sources pending)
 - [x] P1-04 Attack-surface inventory, change detection, exposure history
 - [x] P1-05 Vulnerability intelligence: NVD/CVE/CPE/CVSS/KEV, version-aware (EPSS/KEV feed ingestion pending)
-- [~] P1-06 CTI: IOC normalization, STIX 2.1, TAXII, MISP, TLP (models/repo/STIX done; clients pending)
-- [x] P1-07 MITRE ATT&CK catalogue, technique coverage and defensive mappings (dataset import pending)
+- [x] P1-06 CTI: IOC normalization, STIX 2.1, TAXII, MISP, TLP
+- [~] P1-07 MITRE ATT&CK catalogue, technique coverage and defensive mappings (import endpoint done; full dataset pending)
 - [x] P1-08 Defensive adversary simulation with synthetic telemetry and detection tests
 - [x] P1-09 Hybrid memory: SQLite FTS5 + vectors + reranking + retention (retention policy pending)
 - [x] P1-10 Optional AI runtime with provider abstraction and prompt-injection isolation
 - [x] P1-11 PDF reporting
 - [x] P1-12 API v2 with tenant isolation, engagements, evidence and findings
 - [~] P1-13 Dashboard workbenches (platform v2 tab done; 14 workbenches pending)
-- [~] P1-14 Observability: metrics/tracing interfaces done; OTel exporters pending
-- [x] P1-15 Evaluation lab and performance harness (load harness pending)
-- [~] P1-16 SBOM, pip-audit, SAST, secret scanning and signed release provenance (CI added; first green run pending)
+- [x] P1-14 Observability: metrics/tracing and OTLP/JSONL exporters
+- [~] P1-15 Evaluation lab and performance harness (load harness pending)
+- [~] P1-16 SBOM, pip-audit, SAST, secret scanning (local SBOM/license guard/CI added; signed provenance and first green run pending)
 - [ ] P1-17 Independent penetration test and remediation
 
 ## P2 — Maturity (pending)
@@ -69,7 +69,7 @@ Legend: `- [x]` verified, `- [~]` in progress, `- [ ]` pending, `- [!]` blocked.
 | Task | Retries | State | Evidence |
 |---|---:|---|---|
 | P1-01 legacy gateway migration | 0/3 | pending | direct `httpx` calls remain in `redteam/agents/*/skills/` |
-| P1-06 CTI clients | 0/3 | pending | TAXII/MISP interfaces exist; clients pending |
+| P1-01 full gateway | 0/3 | pending | legacy pinned helper remains; unified gateway audit pending |
 | SA-017 WorkBuddy license | 0/3 | `- [!]` legal blocker | `third_party/licenses/workbuddy-bench.LICENSE` |
 
 ## Evidence
