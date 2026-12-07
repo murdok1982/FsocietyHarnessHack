@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -10,6 +11,7 @@ from pydantic import BaseModel, Field
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     role: Literal["admin", "user"] = "user"
+    expires_at: datetime | None = None
 
 
 class UserOut(BaseModel):
@@ -18,6 +20,8 @@ class UserOut(BaseModel):
     role: str
     active: bool
     created_at: str
+    expires_at: str | None = None
+    revoked_at: str | None = None
 
 
 class UserCreated(UserOut):
@@ -66,3 +70,5 @@ class EventOut(BaseModel):
 class HealthOut(BaseModel):
     status: str
     version: str
+    ready: bool = True
+    checks: dict[str, str] = Field(default_factory=dict)
