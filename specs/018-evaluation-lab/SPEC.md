@@ -1,6 +1,6 @@
 # SPEC 018 — Evaluation Lab
 
-**Status:** Planned
+**Status:** P1 implemented: evaluation lab and regression comparison
 
 ## 1. Business objective
 Measure detection, analysis and agent quality with reproducible synthetic benchmarks.
