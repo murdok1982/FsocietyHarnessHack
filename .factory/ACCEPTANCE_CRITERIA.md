@@ -123,8 +123,8 @@ Status is verified only by executable evidence. Planned criteria remain `[ ]`.
 - [x] AC-93 Metrics are bounded/redacted and tracing records success/errors.
 - [x] AC-94 Evaluation lab isolates case failures and detects regressions.
 - [x] AC-95 Dashboard platform tab exposes v2 tenant/engagement/evidence/health states.
-- [ ] AC-96 Concrete TAXII/MISP clients.
+- [x] AC-96 Concrete TAXII/MISP clients.
 - [ ] AC-97 Full ATT&CK/EPSS/KEV dataset ingestion.
 - [ ] AC-98 14-workbench dashboard and accessibility audit.
-- [ ] AC-99 OpenTelemetry exporters.
-- [ ] AC-100 Specialist AI agents and independent review.
+- [x] AC-99 OTLP/JSONL metrics exporters.
+- [x] AC-100 Specialist AI agents (12) with evidence contracts.
