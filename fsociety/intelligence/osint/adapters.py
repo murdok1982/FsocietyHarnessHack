@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import quote
 
-from fsociety.infrastructure.network.gateway import NetworkGateway, NetworkResponse
+from fsociety.infrastructure.network.gateway import NetworkGateway
 from fsociety.intelligence.osint.models import (
     AdapterResult,
     Observation,
