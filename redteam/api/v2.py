@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from fsociety.api.platform import PlatformServices
 from fsociety.domain.findings import FindingState
+from fsociety.intelligence.cti.models import Ioc, Tlp
 from fsociety.security.authorization.models import AuthorizationContext, Operation, ScopeError
 from redteam.api.auth import current_user, require_admin
 
@@ -47,6 +48,15 @@ class EngagementOut(BaseModel):
 
 class RevokeRequest(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
+
+
+class IocCreate(BaseModel):
+    value: str = Field(min_length=1, max_length=2048)
+    source: str = Field(min_length=1, max_length=128)
+    ioc_type: str | None = None
+    confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    tlp: Tlp = Tlp.AMBER
+    tags: list[str] = Field(default_factory=list, max_length=20)
 
 
 def _platform(request: Request) -> PlatformServices:
@@ -247,6 +257,104 @@ def create_v2_router() -> APIRouter:
         return services.evidence_store.read(
             evidence_id, actor=user["username"], purpose="api-v2"
         ).to_dict()
+
+
+    @router.get("/engagements/{engagement_id}/attack-surface")
+    async def attack_surface(
+        engagement_id: str,
+        request: Request,
+        user: dict[str, Any] = Depends(current_user),
+        limit: int = Query(default=500, ge=1, le=2000),
+    ) -> list[dict[str, Any]]:
+        services = _platform(request)
+        if not _engagement_visible(
+            services, tenant_id=user["tenant_id"], engagement_id=engagement_id
+        ):
+            raise HTTPException(status_code=404, detail="engagement no encontrado")
+        services.authorization.check(
+            _context(user, operation=Operation.REPORT_GENERATE, engagement_id=engagement_id)
+        )
+        assets = services.attack_surface.list_assets(
+            tenant_id=user["tenant_id"], engagement_id=engagement_id
+        )
+        return [asset.to_dict() for asset in assets[:limit]]
+
+    @router.get("/engagements/{engagement_id}/cti")
+    async def cti(
+        engagement_id: str,
+        request: Request,
+        user: dict[str, Any] = Depends(current_user),
+        clearance: Tlp = Tlp.AMBER,
+        limit: int = Query(default=200, ge=1, le=1000),
+    ) -> list[dict[str, Any]]:
+        services = _platform(request)
+        if not _engagement_visible(
+            services, tenant_id=user["tenant_id"], engagement_id=engagement_id
+        ):
+            raise HTTPException(status_code=404, detail="engagement no encontrado")
+        services.authorization.check(
+            _context(user, operation=Operation.EVIDENCE_READ, engagement_id=engagement_id)
+        )
+        return [
+            ioc.to_dict()
+            for ioc in services.cti.list(
+                tenant_id=user["tenant_id"],
+                engagement_id=engagement_id,
+                clearance=clearance,
+                limit=limit,
+            )
+        ]
+
+    @router.post("/engagements/{engagement_id}/cti", status_code=201)
+    async def add_cti(
+        engagement_id: str,
+        payload: IocCreate,
+        request: Request,
+        admin: dict[str, Any] = Depends(require_admin),
+    ) -> dict[str, Any]:
+        services = _platform(request)
+        _require_engagement(
+            services, tenant_id=admin["tenant_id"], engagement_id=engagement_id
+        )
+        try:
+            ioc = Ioc.create(
+                payload.value,
+                source=payload.source,
+                ioc_type=payload.ioc_type,
+                confidence=payload.confidence,
+                tlp=payload.tlp,
+                tags=tuple(payload.tags),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        stored = services.cti.add(
+            tenant_id=admin["tenant_id"], engagement_id=engagement_id, ioc=ioc
+        )
+        return {"stored": stored, "ioc": ioc.to_dict()}
+
+    @router.get("/agents")
+    async def agents(
+        request: Request,
+        _admin: dict[str, Any] = Depends(require_admin),
+    ) -> list[dict[str, Any]]:
+        return _platform(request).agents.list_manifests()
+
+    @router.get("/policy/decisions")
+    async def policy_decisions(
+        request: Request,
+        _admin: dict[str, Any] = Depends(require_admin),
+        limit: int = Query(default=100, ge=1, le=1000),
+    ) -> list[dict[str, Any]]:
+        return _platform(request).audit_log.entries(
+            category="authorization_decision", limit=limit
+        )
+
+    @router.get("/settings")
+    async def settings(
+        request: Request,
+        _admin: dict[str, Any] = Depends(require_admin),
+    ) -> dict[str, Any]:
+        return _platform(request).settings.redacted()
 
     @router.get("/metrics")
     async def metrics(
