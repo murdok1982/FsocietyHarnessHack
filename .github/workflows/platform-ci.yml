@@ -70,6 +70,15 @@ jobs:
         run: pip-audit
       - name: bandit
         run: bandit -r fsociety redteam -x tests --severity-level medium
+      - name: SBOM
+        run: python scripts/generate_sbom.py --output sbom.json
+      - name: License and artifact guard
+        run: python scripts/check_licenses.py --json
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: fsociety-sbom
+          path: sbom.json
       - name: Secret scan (grep guard)
         run: |
           if grep -RInE "(AKIA[0-9A-Z]{16}|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{36,})" \
