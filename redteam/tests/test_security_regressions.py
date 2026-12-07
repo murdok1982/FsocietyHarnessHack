@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from redteam.agents.osint_agent.skills import metadata_harvester as metadata_module
+from redteam.core.network import LegacyNetworkError, PinnedResponse, pinned_get, resolve_public_ips
 from redteam.agents.osint_agent.skills.secret_scanner import secret_scanner
 from redteam.agents.vuln_agent.skills import port_profiler as port_module
 from redteam.core.guardrails import ScopePolicy, ScopeViolation, check_target
@@ -56,28 +57,29 @@ def test_secret_scanner_returns_serialisable_findings(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_metadata_harvester_refuses_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
-    class FakeResponse:
-        is_redirect = True
-        headers = {"location": "http://evil.example/"}
-        status_code = 302
-        text = ""
+    async def fake_pinned_get(*args, **kwargs):
+        return PinnedResponse(
+            url="https://example.com/",
+            status_code=302,
+            headers={"location": "http://evil.example/"},
+            content=b"",
+            pinned_ip="93.184.216.34",
+        )
 
-    class FakeClient:
-        def __init__(self, *args, **kwargs) -> None:
-            assert kwargs.get("follow_redirects") is False
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *args) -> None:
-            return None
-
-        async def get(self, url):
-            return FakeResponse()
-
-    monkeypatch.setattr(metadata_module.httpx, "AsyncClient", FakeClient)
+    monkeypatch.setattr(metadata_module, "pinned_get", fake_pinned_get)
     with pytest.raises(RuntimeError, match="refuses to follow redirects"):
         await metadata_module.metadata_harvester(target="example.com")
+
+
+@pytest.mark.asyncio
+async def test_private_domain_resolution_is_blocked() -> None:
+    with pytest.raises(LegacyNetworkError):
+        await resolve_public_ips("localhost")
+
+
+@pytest.mark.asyncio
+async def test_explicit_private_literal_is_allowed_for_local_lab() -> None:
+    assert await resolve_public_ips("127.0.0.1") == ("127.0.0.1",)
 
 
 @pytest.mark.asyncio
@@ -89,3 +91,35 @@ async def test_port_profiler_rejects_injected_port_spec(
         await port_module.port_profiler(target="example.com", ports="22 -oN /tmp/pwn")
     with pytest.raises(ValueError):
         await port_module.port_profiler(target="-oN", ports="22")
+
+
+@pytest.mark.asyncio
+async def test_pinned_get_preserves_host_header() -> None:
+    import asyncio
+
+    async def handler(reader, writer):
+        request = await reader.readuntil(b"\r\n\r\n")
+        host = ""
+        for line in request.split(b"\r\n"):
+            if line.lower().startswith(b"host:"):
+                host = line.split(b":", 1)[1].strip().decode()
+        body = host.encode()
+        writer.write(
+            b"HTTP/1.1 200 OK\r\nContent-Length: "
+            + str(len(body)).encode()
+            + b"\r\nConnection: close\r\n\r\n"
+            + body
+        )
+        await writer.drain()
+        writer.close()
+        await writer.wait_closed()
+
+    server = await asyncio.start_server(handler, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    try:
+        response = await pinned_get(f"http://127.0.0.1:{port}/x")
+    finally:
+        server.close()
+        await server.wait_closed()
+    assert response.pinned_ip == "127.0.0.1"
+    assert response.content == f"127.0.0.1:{port}".encode()
