@@ -42,7 +42,7 @@ async def subdomain_enum(*, target: str, timeout: float = 15.0) -> dict[str, Any
         name_value = row.get("name_value", "")
         for name in name_value.split("\n"):
             name = name.strip().lstrip("*.")
-            if name.endswith(target):
+            if name == target or name.endswith("." + target):
                 subdomains.add(name)
 
     return {
