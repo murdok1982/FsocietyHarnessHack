@@ -85,8 +85,8 @@ en [`LICENSE`](LICENSE) y la atribución de terceros en [`NOTICE`](NOTICE).
 - **Exportadores**: JSONL local y OTLP/HTTP JSON a través del gateway.
 - **Release tooling**: SBOM CycloneDX local, guard de licencias/artefactos,
   backup/restore SQLite.
-- **API v2 ampliada**: cobertura MITRE desde catálogo importado y generación
-  determinista de informes MD/HTML/JSON/CSV/PDF.
+- **API v2 ampliada**: cobertura MITRE desde catálogo importado, generación
+  determinista de informes MD/HTML/JSON/CSV/PDF y evaluation lab.
 
 ### Estado P1
 
