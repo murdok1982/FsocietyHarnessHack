@@ -1,4 +1,8 @@
-"""Rate limiting por token bucket para la API."""
+"""Rate limiting por token bucket para la API.
+
+El número de buckets está acotado y los buckets inactivos se evictan para
+que clientes no autenticados no puedan agotar la memoria del proceso.
+"""
 
 from __future__ import annotations
 
@@ -14,34 +18,67 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 class _Bucket:
     tokens: float
     updated: float
+    last_seen: float
 
 
 class TokenBucketLimiter:
-    def __init__(self, *, capacity: int, refill_per_second: float) -> None:
+    def __init__(
+        self,
+        *,
+        capacity: int,
+        refill_per_second: float,
+        max_buckets: int = 10_000,
+        idle_ttl_seconds: float = 900.0,
+    ) -> None:
         if capacity <= 0:
             raise ValueError("capacity debe ser > 0")
         if refill_per_second <= 0:
             raise ValueError("refill_per_second debe ser > 0")
+        if max_buckets < 1:
+            raise ValueError("max_buckets debe ser >= 1")
         self.capacity = float(capacity)
         self.refill_per_second = float(refill_per_second)
+        self.max_buckets = int(max_buckets)
+        self.idle_ttl_seconds = float(idle_ttl_seconds)
         self._buckets: dict[str, _Bucket] = {}
 
     def consume(self, key: str, cost: float = 1.0) -> tuple[bool, float, float]:
         now = time.monotonic()
-        bucket = self._buckets.get(key)
+        self._evict(now)
+        bucket = self._buckets.pop(key, None)
         if bucket is None:
-            bucket = _Bucket(tokens=self.capacity, updated=now)
-            self._buckets[key] = bucket
+            bucket = _Bucket(tokens=self.capacity, updated=now, last_seen=now)
         elapsed = max(0.0, now - bucket.updated)
         bucket.tokens = min(
             self.capacity, bucket.tokens + elapsed * self.refill_per_second
         )
         bucket.updated = now
+        bucket.last_seen = now
+        self._buckets[key] = bucket
         if bucket.tokens >= cost:
             bucket.tokens -= cost
             return True, bucket.tokens, 0.0
         retry_after = (cost - bucket.tokens) / self.refill_per_second
         return False, bucket.tokens, retry_after
+
+    def _evict(self, now: float) -> None:
+        if len(self._buckets) < self.max_buckets:
+            return
+        expired = [
+            key
+            for key, bucket in self._buckets.items()
+            if now - bucket.last_seen >= self.idle_ttl_seconds
+        ]
+        for key in expired:
+            self._buckets.pop(key, None)
+        while len(self._buckets) >= self.max_buckets:
+            oldest = next(iter(self._buckets), None)
+            if oldest is None:
+                return
+            self._buckets.pop(oldest, None)
+
+    def size(self) -> int:
+        return len(self._buckets)
 
 
 def _request_key(scope: Scope) -> str:
@@ -76,7 +113,7 @@ class RateLimitMiddleware:
         allowed, remaining, retry_after = self.limiter.consume(_request_key(scope))
         if not allowed:
             response = JSONResponse(
-                {"detail": "rate limit excedido"},
+                {"detail": "rate limit excedido", "code": "rate_limited"},
                 status_code=429,
                 headers={
                     "Retry-After": f"{retry_after:.1f}",
