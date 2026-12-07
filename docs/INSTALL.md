@@ -73,6 +73,20 @@ python -m redteam.scope_cli sign redteam/authorized_scope.yaml
 python -m redteam.scope_cli verify redteam/authorized_scope.yaml
 ```
 
+## API v2
+
+Set `FSOCIETY_AUTHORIZATION_SECRET` and initialize the platform stores:
+
+```bash
+export FSOCIETY_AUTHORIZATION_SECRET="..."
+python -m fsociety.cli init-db
+```
+
+The v1 app mounts `/api/v2` when the secret is present:
+`GET /api/v2/health`, `GET /api/v2/engagements`, `POST /api/v2/engagements`
+(admin), `GET /api/v2/engagements/{id}/events|evidence`, `GET /api/v2/evidence/{id}`,
+`GET /api/v2/metrics` (admin). All resources are scoped by the user's tenant.
+
 ## Run the API
 
 ```bash
