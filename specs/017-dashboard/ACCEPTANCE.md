@@ -1,6 +1,6 @@
 # ACCEPTANCE 017 — Professional Dashboard
 
-**Status:** Partial: legacy console
+**Status:** Partial: platform v2 workbench implemented; 14 workbenches pending
 
 - [ ] AC017-01: Functional requirements are implemented and wired end-to-end.
 - [ ] AC017-02: Unit tests cover the core behavior.
