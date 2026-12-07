@@ -1,6 +1,6 @@
 # SPEC 013 — AI Runtime and Multi-Agent Intelligence
 
-**Status:** Planned (optional)
+**Status:** P1 implemented: runtime, providers, evidence gate; specialist agents pending
 
 ## 1. Business objective
 Improve analysis and prioritisation without making AI an execution or evidence authority.
