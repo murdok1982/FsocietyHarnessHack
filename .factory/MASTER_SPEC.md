@@ -52,24 +52,29 @@ analysis but is never an execution authority or an evidence source.
 | Legacy security regressions fixed | `guardrails.py`, `port_profiler.py`, `secret_scanner.py`, `metadata_harvester.py` | `test_security_regressions.py` |
 | Typed configuration with production fail-closed validation | `fsociety/config.py` | `test_config.py` |
 | Operator CLI | `fsociety/cli.py` | `python -m fsociety.cli --help` |
+| OSINT adapters + evidence links | `fsociety/intelligence/osint/` | `test_osint_engine.py` |
+| Attack-surface inventory + change detection | `fsociety/assessment/` | `test_attack_surface.py` |
+| Vulnerability correlation + NVD adapter | `fsociety/intelligence/vulnerability/` | `test_vulnerability_intelligence.py`, `test_nvd_adapter.py` |
+| CTI normalization/STIX/repository | `fsociety/intelligence/cti/` | `test_cti_engine.py` |
+| MITRE catalogue/coverage | `fsociety/intelligence/mitre/` | `test_mitre.py` |
+| Defensive simulation | `fsociety/simulation/` | `test_simulation.py` |
+| Hybrid memory | `fsociety/memory/` | `test_memory.py` |
+| Optional AI runtime + providers | `fsociety/ai/` | `test_ai_runtime.py` |
+| PDF reporting | `fsociety/reporting/pdf.py` | `test_pdf_reporting.py` |
+| Tenant-scoped API v2 | `redteam/api/v2.py`, `fsociety/api/platform.py` | `test_api_v2.py` |
+| Metrics/tracing | `fsociety/observability/` | `test_observability.py` |
+| Evaluation lab | `fsociety/evaluation/` | `test_evaluation_lab.py` |
 
 ## 4. Not yet delivered (planned)
 
-- OSINT adapters beyond the legacy crt.sh/HTTP/robots path.
-- Attack-surface inventory with change detection.
-- Full vulnerability intelligence (NVD/CPE/CVSS/EPSS/KEV) with version-aware
-  correlation.
-- CTI/STIX/TAXII/MISP and TLP handling.
-- MITRE ATT&CK catalogue, coverage analytics and defensive simulation lab.
-- Hybrid memory (SQLite FTS5 + vectors + reranking) and retention policies.
-- Optional AI runtime and multi-agent reasoning with prompt-injection isolation.
-- PDF reporting.
-- Full 14-workbench dashboard.
-- OpenTelemetry metrics/traces.
-- OIDC and multi-tenant API v2.
-- Evaluation lab and performance/load test harness.
+- Concrete TAXII/MISP clients and full ATT&CK/EPSS/KEV dataset ingestion.
+- Full 14-workbench dashboard (platform v2 workbench exists).
+- OpenTelemetry exporters and production dashboards.
+- OIDC and specialized AI agents/multi-agent review.
+- Retention policies and multi-process storage.
 - Removal of the legacy live path once the new gateway-based connectors pass
   equivalent tests.
+- SBOM/release automation, independent penetration test and legal review.
 
 ## 5. Acceptance criteria
 
