@@ -21,7 +21,7 @@ how it relates to the legacy `redteam/` extension.
 | Vulnerability/CTI/MITRE/simulation | `fsociety.intelligence.*`, `fsociety.simulation` | CPE/CVE/NVD, IOC/STIX/TLP, coverage, defensive telemetry |
 | Memory/AI/evaluation | `fsociety.memory`, `fsociety.ai`, `fsociety.evaluation` | FTS5+vectors, optional evidence-gated AI, regression lab |
 | API v2/observability | `redteam.api.v2`, `fsociety.observability` | tenant reads, engagements, evidence, metrics/tracing |
-| PDF/dashboard | `fsociety.reporting.pdf`, dashboard platform tab | offline PDF, engagement/evidence workbench |
+| PDF/dashboard | `fsociety.reporting.pdf`, dashboard platform/intelligence tabs | offline PDF, engagement/evidence/OSINT/CVE/simulation/memory workbenches |
 
 ## What is not implemented
 
