@@ -36,7 +36,7 @@ from redteam.api.v2 import create_v2_router
 from redteam.core.guardrails import HarnessGuardrails, ScopePolicy, ScopeViolation
 
 logger = logging.getLogger("redteam.api")
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 STATIC_DIR = Path(__file__).parent / "static"
 
 
