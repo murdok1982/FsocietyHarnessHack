@@ -23,10 +23,10 @@ A release is not approved until every checked item has evidence. Current state:
 - [x] Strict CSP, no inline assets; no docs by default; no default production credentials.
 - [x] API key rotation/revocation/expiry.
 - [x] Bounded rate limiter and request/response limits.
-- [ ] Secret scanning clean on the full tree.
+- [~] Secret scanning guard added in CI; first green run pending.
 - [ ] `pip-audit` clean (or documented exceptions).
 - [ ] SAST (bandit) clean (or documented exceptions).
-- [ ] SBOM generated and attached.
+- [x] Local SBOM generator and CI artifact (`scripts/generate_sbom.py`).
 - [ ] WorkBuddy material removed from any public release archive.
 
 ## Quality
@@ -45,7 +45,7 @@ A release is not approved until every checked item has evidence. Current state:
 - [x] Dockerfile/compose least privilege (read-only root, cap drop, non-root).
 - [ ] Installation verified on a clean Linux host.
 - [ ] Upgrade from the previous DB verified.
-- [ ] Backup/restore drill executed.
+- [~] Backup/restore scripts added; drill pending.
 - [ ] Recovery after process kill during a mission verified.
 - [ ] Health/readiness and log rotation documented and tested.
 
