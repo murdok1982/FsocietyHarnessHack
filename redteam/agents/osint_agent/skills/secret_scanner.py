@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 PATTERNS: dict[str, re.Pattern[str]] = {
@@ -77,5 +77,5 @@ def secret_scanner(*, repo_path: str) -> dict[str, object]:
 
     return {
         "repo_path": str(path),
-        "findings": [f.__dict__ for f in findings],
+        "findings": [asdict(finding) for finding in findings],
     }
