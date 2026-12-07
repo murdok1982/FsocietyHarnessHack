@@ -163,6 +163,14 @@ async def _generate_simulation_report(
 
 
 async def run(args: argparse.Namespace) -> int:
+    if args.mode == "live" and args.allow_unsigned:
+        if os.environ.get("REDTEAM_ALLOW_UNSIGNED_LIVE") != "1":
+            logger.error(
+                "Modo live sin firma bloqueado. Define REDTEAM_ALLOW_UNSIGNED_LIVE=1 "
+                "solo para un laboratorio local y aislado."
+            )
+            return 2
+
     guardrails, target = _load_guardrails(args)
     if not guardrails.validate_target(target):
         logger.error("El objetivo %s no está autorizado por el alcance.", target)
