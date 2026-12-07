@@ -114,6 +114,7 @@ All v2 resources are scoped by the authenticated user's `tenant_id`.
 | GET | `/api/v2/agents` | admin | registered agent manifests |
 | POST | `/api/v2/mitre/coverage` | admin | validate an imported catalogue and compute coverage |
 | POST | `/api/v2/engagements/{id}/reports` | user | deterministic MD/HTML/JSON/CSV/PDF report |
+| POST | `/api/v2/evaluation` | admin | deterministic evaluation and regression scoring |
 | GET | `/api/v2/policy/decisions` | admin | authorization decision audit |
 | GET | `/api/v2/settings` | admin | redacted platform settings |
 | GET | `/api/v2/metrics` | admin | bounded metrics snapshot |
