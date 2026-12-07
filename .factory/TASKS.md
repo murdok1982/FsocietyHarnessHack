@@ -74,8 +74,8 @@ Legend: `- [x]` verified, `- [~]` in progress, `- [ ]` pending, `- [!]` blocked.
 
 ## Evidence
 
-- `python -m pytest tests/fsociety_platform -q` → 140 passed.
-- `python -m pytest redteam/tests -q` → 54 passed, including regression,
+- `python -m pytest tests/fsociety_platform -q` → 153 passed.
+- `python -m pytest redteam/tests -q` → 57 passed, including regression,
   hardening and API v2 tests.
-- `python -m pytest -q` → 264 passed.
+- `python -m pytest -q` → 280 passed.
 - No test was skipped, xfailed or bypassed.
