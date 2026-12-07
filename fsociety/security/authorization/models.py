@@ -28,6 +28,7 @@ class Operation(str, Enum):
     HTTP_REQUEST = "http_request"
     DNS_RESOLVE = "dns_resolve"
     AI_INFERENCE = "ai_inference"
+    TELEMETRY_EXPORT = "telemetry_export"
     AGENT_EXECUTE = "agent_execute"
     EVIDENCE_READ = "evidence_read"
     REPORT_GENERATE = "report_generate"
