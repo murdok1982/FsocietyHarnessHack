@@ -283,7 +283,7 @@
     const output = $("intel-output");
     const state = $("intel-state");
     const engagement = $("intel-engagement").value.trim();
-    const needsEngagement = ["attack-surface", "cti", "osint", "vuln"].includes(kind);
+    const needsEngagement = ["attack-surface", "cti", "osint", "vuln", "simulation", "memory"].includes(kind);
     if (needsEngagement && !engagement) {
       showError("Introduce un engagement id para este workbench.");
       return;
@@ -293,6 +293,8 @@
       cti: `/api/v2/engagements/${encodeURIComponent(engagement)}/cti`,
       osint: `/api/v2/engagements/${encodeURIComponent(engagement)}/osint`,
       vuln: `/api/v2/engagements/${encodeURIComponent(engagement)}/vulnerabilities`,
+      simulation: `/api/v2/engagements/${encodeURIComponent(engagement)}/simulation`,
+      memory: `/api/v2/engagements/${encodeURIComponent(engagement)}/memory`,
       agents: "/api/v2/agents",
       policy: "/api/v2/policy/decisions",
       settings: "/api/v2/settings",
@@ -310,6 +312,17 @@
           method: "POST",
           body: JSON.stringify({ target }),
         });
+      } else if (kind === "simulation") {
+        const techniques = $("intel-techniques").value.split(",").map((v) => v.trim()).filter(Boolean);
+        if (!techniques.length) throw new Error("Introduce al menos una técnica ATT&CK.");
+        data = await api(paths[kind], {
+          method: "POST",
+          body: JSON.stringify({ techniques, detections: [] }),
+        });
+      } else if (kind === "memory") {
+        const q = $("intel-memory").value.trim();
+        if (!q) throw new Error("Introduce una consulta de memoria.");
+        data = await api(`${paths[kind]}?q=${encodeURIComponent(q)}`);
       } else if (kind === "vuln") {
         const product = $("intel-product").value.trim();
         const version = $("intel-version").value.trim();
