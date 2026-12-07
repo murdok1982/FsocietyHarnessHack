@@ -1,6 +1,6 @@
 # SPEC 007 — Attack Surface Engine
 
-**Status:** Planned
+**Status:** P1 implemented
 
 ## 1. Business objective
 Maintain an authorized asset inventory and exposure history without uncontrolled scanning.
