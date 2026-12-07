@@ -16,6 +16,9 @@ from pydantic import BaseModel, Field
 from fsociety.api.platform import PlatformServices
 from fsociety.domain.findings import FindingState
 from fsociety.intelligence.cti.models import Ioc, Tlp
+from fsociety.intelligence.osint.engine import OsintExecutionContext
+from fsociety.intelligence.vulnerability.models import VulnerabilityIntelligence
+from fsociety.intelligence.vulnerability.nvd import NvdAdapter
 from fsociety.security.authorization.models import AuthorizationContext, Operation, ScopeError
 from redteam.api.auth import current_user, require_admin
 
@@ -48,6 +51,16 @@ class EngagementOut(BaseModel):
 
 class RevokeRequest(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
+
+
+class OsintRequest(BaseModel):
+    target: str = Field(min_length=1, max_length=253)
+    adapters: list[str] = Field(default_factory=list, max_length=10)
+
+
+class VulnerabilityRequest(BaseModel):
+    product: str = Field(min_length=1, max_length=120)
+    version: str = Field(min_length=1, max_length=80)
 
 
 class IocCreate(BaseModel):
@@ -331,6 +344,70 @@ def create_v2_router() -> APIRouter:
             tenant_id=admin["tenant_id"], engagement_id=engagement_id, ioc=ioc
         )
         return {"stored": stored, "ioc": ioc.to_dict()}
+
+
+    @router.post("/engagements/{engagement_id}/osint")
+    async def run_osint(
+        engagement_id: str,
+        payload: OsintRequest,
+        request: Request,
+        admin: dict[str, Any] = Depends(require_admin),
+    ) -> dict[str, Any]:
+        services = _platform(request)
+        _require_engagement(
+            services, tenant_id=admin["tenant_id"], engagement_id=engagement_id
+        )
+        context = _context(
+            admin,
+            operation=Operation.PASSIVE_OSINT,
+            engagement_id=engagement_id,
+            target=payload.target,
+        )
+        runtime = OsintExecutionContext(
+            gateway=services.gateway,
+            authorization=services.authorization,
+            authorization_context=context,
+            resolver=services.resolver,
+        )
+        try:
+            report = await services.osint.collect(
+                payload.target,
+                context=runtime,
+                adapter_names=payload.adapters or None,
+            )
+        except Exception as exc:  # noqa: BLE001 - API boundary
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return report.to_dict()
+
+    @router.post("/engagements/{engagement_id}/vulnerabilities")
+    async def correlate_vulnerabilities(
+        engagement_id: str,
+        payload: VulnerabilityRequest,
+        request: Request,
+        admin: dict[str, Any] = Depends(require_admin),
+    ) -> list[dict[str, Any]]:
+        services = _platform(request)
+        _require_engagement(
+            services, tenant_id=admin["tenant_id"], engagement_id=engagement_id
+        )
+        context = _context(
+            admin,
+            operation=Operation.PASSIVE_OSINT,
+            engagement_id=engagement_id,
+            target="services.nvd.nist.gov",
+        )
+        result = await NvdAdapter(services.gateway).fetch(
+            keyword=f"{payload.product} {payload.version}", context=context
+        )
+        if result.errors and not result.records:
+            raise HTTPException(status_code=502, detail="; ".join(result.errors))
+        intel = VulnerabilityIntelligence(result.records)
+        return [
+            item.to_dict()
+            for item in intel.correlate(
+                product=payload.product, version=payload.version
+            )
+        ]
 
     @router.get("/agents")
     async def agents(
