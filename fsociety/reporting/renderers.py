@@ -61,7 +61,7 @@ class ReportMetadata:
     classification: str = "confidential"
     scope: tuple[str, ...] = ()
     authorization_documents: tuple[str, ...] = ()
-    tool_version: str = "0.3.0"
+    tool_version: str = "0.4.0"
 
     def to_dict(self) -> dict[str, Any]:
         return {
