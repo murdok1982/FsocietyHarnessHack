@@ -1,6 +1,6 @@
 # SPEC 006 — OSINT Engine
 
-**Status:** Partial: legacy passive path; adapters pending
+**Status:** Partial: core adapters implemented; more sources pending
 
 ## 1. Business objective
 Collect public information with provenance, reliability and explicit source state.
