@@ -12,7 +12,7 @@
   <img alt="Status" src="https://img.shields.io/badge/status-P0%20verified-ffcc66">
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-7dff9b">
   <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-7dff9b">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-264%20passing-7dff9b">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-280%20passing-7dff9b">
   <img alt="Use" src="https://img.shields.io/badge/use-authorized%20only-ff4d5e">
 </p>
 
@@ -72,8 +72,19 @@ en [`LICENSE`](LICENSE) y la atribución de terceros en [`NOTICE`](NOTICE).
   memoria.
 - **Evaluation Lab**: casos deterministas, scoring exacto/containment, fallo
   aislado por caso y comparación de regresiones baseline/current.
-- **Dashboard platform**: pestaña v2 con tenant, emisión de engagement, eventos
-  durables, evidencia y salud de plataforma (loading/empty/error).
+- **Dashboard platform e intelligence**: pestañas v2 con tenant, emisión de
+  engagement, eventos durables, evidencia, salud, attack surface, CTI, agentes,
+  policy, settings y métricas (loading/empty/error, datos reales).
+- **Migración live legacy**: `redteam/core/network.py` fija la IP resuelta,
+  conserva Host/SNI, rechaza redirects y valida direcciones públicas; OSINT,
+  crt.sh, NVD y nmap usan esta ruta.
+- **CTI feeds**: clientes TAXII 2.1 y MISP a través del gateway, con parser STIX
+  y TLP.
+- **EPSS/KEV offline**: parsing de CSV/JSON y enriquecimiento de CVEs.
+- **12 agentes IA especialistas** con contratos de evidencia y sin herramientas.
+- **Exportadores**: JSONL local y OTLP/HTTP JSON a través del gateway.
+- **Release tooling**: SBOM CycloneDX local, guard de licencias/artefactos,
+  backup/restore SQLite.
 
 ### Estado P1
 
@@ -82,11 +93,10 @@ vulnerabilidades + NVD, CTI/STIX, MITRE catálogo/cobertura, simulación
 defensiva, memoria híbrida, runtime de IA, PDF, API v2, métricas/tracing,
 evaluation lab y workbench v2.
 
-Pendiente: clientes TAXII/MISP concretos, importación del dataset ATT&CK
-completo, ingestión EPSS/KEV, 14 workbenches completos, exportadores OTel,
-agentes IA especializados, almacenamiento multiproceso, SBOM/release
-automation y pentest independiente. La ruta live legacy sigue siendo un
-bloqueo de seguridad.
+Pendiente: importación del dataset ATT&CK completo, 14 workbenches completos,
+almacenamiento multiproceso, publicación firmada de artefactos y pentest
+independiente. La ruta live legacy ya usa IP pinning; queda migrarla al
+gateway completo para rate limiting/auditoría unificada.
 
 ## Base 0.3.0 — mejoras y correcciones
 
@@ -184,7 +194,7 @@ bloqueo de seguridad.
 | OSINT/attack surface/vuln intel/CTI/MITRE/simulation/memory/AI/PDF/API v2/evaluation | Implementado P1 (ver 0.4.0) | `specs/`, tests P1 |
 | 14 workbenches, OTel exporters, TAXII/MISP clients, specialist AI agents | Pendiente | `.factory/ROADMAP.md` |
 
-**Tests:** `264 passed` en la verificación local (`python -m pytest -q`), sin
+**Tests:** `280 passed` en la verificación local (`python -m pytest -q`), sin
 skips/xfails para forzar el resultado. No se publica un porcentaje de cobertura
 porque no se ha medido de forma reproducible.
 
@@ -301,9 +311,9 @@ Detalle completo: [`.factory/SECURITY_MODEL.md`](.factory/SECURITY_MODEL.md) y
 
 ```bash
 python -m compileall -q fsociety redteam
-python -m pytest tests/fsociety_platform -q   # 140 passed
-python -m pytest redteam/tests -q             # 54 passed
-python -m pytest -q                           # 264 passed
+python -m pytest tests/fsociety_platform -q   # 153 passed
+python -m pytest redteam/tests -q             # 57 passed
+python -m pytest -q                           # 280 passed
 ```
 
 Cubren: firma/tamper/expiración/tenant/scope/aprobaciones/revocación, DNS
@@ -338,10 +348,8 @@ detección y validación de controles. Los stubs legacy siguen publicando
 
 1. Migrar los conectores live legacy (httpx/nmap directos) al gateway; eliminar
    la ruta que no fija DNS.
-2. Clientes TAXII/MISP concretos, dataset ATT&CK oficial, ingestión EPSS/KEV,
-   exportadores OTel y agentes IA especializados.
-3. Dashboard de 14 workbenches (la pestaña platform v2 ya existe) y
-   almacenamiento multiproceso.
+2. Dataset ATT&CK oficial y 14 workbenches completos (platform/intelligence
+   ya existen) y almacenamiento multiproceso.
 4. SBOM + pip-audit + SAST + escaneo de secretos con primera ejecución verde.
 5. Pentest independiente.
 6. Revisión legal del material WorkBuddy (restricción territorial UE); excluido
