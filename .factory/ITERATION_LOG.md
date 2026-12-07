@@ -30,7 +30,7 @@
 - `python -m pytest tests/fsociety_platform -q` → 80 passed.
 - `python -m pytest redteam/tests -q` → 51 passed (including 11 new
   regression/hardening tests).
-- `python -m pytest -q` → 201 passed.
+- `python -m pytest -q` → 280 passed.
 - `python -m compileall -q fsociety redteam` → OK.
 
 ### Review
@@ -50,7 +50,7 @@
   (IOC/TLP/STIX/repository), MITRE catalogue/coverage, defensive simulation,
   hybrid memory, optional AI runtime, PDF reporting, tenant-scoped API v2,
   metrics/tracing, evaluation lab and a platform dashboard tab.
-- Added 63 new tests; full suite now 264 passing (140 platform, 54 redteam).
+- Added 79 new tests; full suite now 280 passing (153 platform, 57 redteam).
 - Updated README, CHANGELOG, specs and factory status documents.
 - Remaining blockers: legacy live gateway migration, concrete TAXII/MISP,
   full datasets/workbenches/OTel/specialist agents, SBOM/pentest/legal review.
