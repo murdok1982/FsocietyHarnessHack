@@ -15,8 +15,8 @@ from pydantic import BaseModel, Field
 
 from fsociety.api.platform import PlatformServices
 from fsociety.domain.findings import FindingState
-from fsociety.intelligence.cti.models import Ioc, Tlp
 from fsociety.evaluation.lab import EvalCase, EvaluationLab
+from fsociety.intelligence.cti.models import Ioc, Tlp
 from fsociety.intelligence.mitre.catalog import CoverageAnalyzer, MitreCatalog
 from fsociety.intelligence.osint.engine import OsintExecutionContext
 from fsociety.intelligence.vulnerability.models import VulnerabilityIntelligence
