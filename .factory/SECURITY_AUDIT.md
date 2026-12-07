@@ -198,9 +198,9 @@ single-tenant API, and the WorkBuddy license is a legal blocker.
 Commands executed:
 
 ```bash
-python -m pytest redteam/tests -q          # 51 passed
-python -m pytest tests/fsociety_platform -q # 80 passed
-python -m pytest -q                         # 201 passed
+python -m pytest redteam/tests -q          # 54 passed
+python -m pytest tests/fsociety_platform -q # 140 passed
+python -m pytest -q                         # 264 passed
 ```
 
 No test was skipped, xfailed or bypassed to obtain these results.
