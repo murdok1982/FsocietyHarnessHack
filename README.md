@@ -12,7 +12,7 @@
   <img alt="Status" src="https://img.shields.io/badge/status-P0%20verified-ffcc66">
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-7dff9b">
   <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-7dff9b">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-201%20passing-7dff9b">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-264%20passing-7dff9b">
   <img alt="Use" src="https://img.shields.io/badge/use-authorized%20only-ff4d5e">
 </p>
 
@@ -40,7 +40,55 @@ en [`LICENSE`](LICENSE) y la atribución de terceros en [`NOTICE`](NOTICE).
 
 ---
 
-## Novedades 0.3.0 — mejoras y correcciones
+## Novedades 0.4.0 — ampliación P1
+
+- **OSINT engine**: observaciones con procedencia/calidad, adaptadores CT,
+  HTTP y DNS a través del gateway autorizado, timeout/errores por adaptador,
+  enlace a evidencia y aislamiento tenant/engagement.
+- **Attack Surface**: inventario de activos, servicios y tecnologías,
+  snapshots con fingerprint, baseline y detección determinista de cambios
+  (altas/bajas de activos y tecnologías).
+- **Vulnerability Intelligence**: matching CPE y rangos de versión, dedupe,
+  ranking KEV/EPSS/CVSS, hallazgos siempre `INFERRED` y adaptador/parser NVD 2.0
+  a través del gateway.
+- **CTI**: normalización/defanging de IOCs, política TLP, repositorio durable
+  por tenant, parser STIX 2.1 seguro e interfaces TAXII/MISP.
+- **MITRE ATT&CK**: catálogo versionado, validación, fingerprint, consultas por
+  táctica/técnica y cobertura defensiva con técnicas desconocidas reportadas.
+- **Adversary Simulation defensiva**: escenarios versionados, telemetría
+  sintética siempre etiquetada, objetivos de detección, evaluación de cobertura
+  y test de seguridad del código fuente (sin primitivas ofensivas).
+- **Memoria híbrida**: SQLite FTS5 + embeddings deterministas, aislamiento por
+  tenant/namespace, borrado y consultas seguras.
+- **Runtime de IA opcional**: proveedores enchufables (OpenAI-compatible/Ollama
+  vía gateway), presupuesto de tokens, timeout, evaluación de prompt injection,
+  aislamiento de contenido no confiable y regla evidencia-o-hipótesis.
+- **PDF offline** con paginación, escape, etiquetas de simulación y verificación
+  opcional con Poppler.
+- **API v2 tenant-scoped**: engagements, emisión/revocación de documentos
+  firmados, eventos durables, evidencia, health y métricas; usuarios v1 con
+  `tenant_id`.
+- **Observabilidad**: métricas acotadas/redactadas y trazabilidad con tracer en
+  memoria.
+- **Evaluation Lab**: casos deterministas, scoring exacto/containment, fallo
+  aislado por caso y comparación de regresiones baseline/current.
+- **Dashboard platform**: pestaña v2 con tenant, emisión de engagement, eventos
+  durables, evidencia y salud de plataforma (loading/empty/error).
+
+### Estado P1
+
+Implementado y testeado: OSINT core, attack surface, correlación de
+vulnerabilidades + NVD, CTI/STIX, MITRE catálogo/cobertura, simulación
+defensiva, memoria híbrida, runtime de IA, PDF, API v2, métricas/tracing,
+evaluation lab y workbench v2.
+
+Pendiente: clientes TAXII/MISP concretos, importación del dataset ATT&CK
+completo, ingestión EPSS/KEV, 14 workbenches completos, exportadores OTel,
+agentes IA especializados, almacenamiento multiproceso, SBOM/release
+automation y pentest independiente. La ruta live legacy sigue siendo un
+bloqueo de seguridad.
+
+## Base 0.3.0 — mejoras y correcciones
 
 ### Seguridad y autorización
 
@@ -133,9 +181,10 @@ en [`LICENSE`](LICENSE) y la atribución de terceros en [`NOTICE`](NOTICE).
 | Reporting MD/HTML/JSON/CSV | Implementado | `test_reporting.py` |
 | API hardening + ciclo de vida de claves | Implementado | `test_api_hardening.py` |
 | Configuración y CLI | Implementado | `test_config.py`, `fsociety.cli` |
-| OSINT/attack surface/vuln intel/CTI/MITRE/simulation/memory/AI/dashboard/PDF/OTel | Parcial o planificado | `.factory/ROADMAP.md`, `specs/` |
+| OSINT/attack surface/vuln intel/CTI/MITRE/simulation/memory/AI/PDF/API v2/evaluation | Implementado P1 (ver 0.4.0) | `specs/`, tests P1 |
+| 14 workbenches, OTel exporters, TAXII/MISP clients, specialist AI agents | Pendiente | `.factory/ROADMAP.md` |
 
-**Tests:** `201 passed` en la verificación local (`python -m pytest -q`), sin
+**Tests:** `264 passed` en la verificación local (`python -m pytest -q`), sin
 skips/xfails para forzar el resultado. No se publica un porcentaje de cobertura
 porque no se ha medido de forma reproducible.
 
@@ -252,9 +301,9 @@ Detalle completo: [`.factory/SECURITY_MODEL.md`](.factory/SECURITY_MODEL.md) y
 
 ```bash
 python -m compileall -q fsociety redteam
-python -m pytest tests/fsociety_platform -q   # 80 passed
-python -m pytest redteam/tests -q             # 51 passed
-python -m pytest -q                           # 201 passed
+python -m pytest tests/fsociety_platform -q   # 140 passed
+python -m pytest redteam/tests -q             # 54 passed
+python -m pytest -q                           # 264 passed
 ```
 
 Cubren: firma/tamper/expiración/tenant/scope/aprobaciones/revocación, DNS
@@ -289,9 +338,10 @@ detección y validación de controles. Los stubs legacy siguen publicando
 
 1. Migrar los conectores live legacy (httpx/nmap directos) al gateway; eliminar
    la ruta que no fija DNS.
-2. API v2 con aislamiento multi-tenant real.
-3. PDF, dashboard de 14 workbenches, OTel, CTI/MITRE/simulation, memoria híbrida
-   y runtime de IA opcional.
+2. Clientes TAXII/MISP concretos, dataset ATT&CK oficial, ingestión EPSS/KEV,
+   exportadores OTel y agentes IA especializados.
+3. Dashboard de 14 workbenches (la pestaña platform v2 ya existe) y
+   almacenamiento multiproceso.
 4. SBOM + pip-audit + SAST + escaneo de secretos con primera ejecución verde.
 5. Pentest independiente.
 6. Revisión legal del material WorkBuddy (restricción territorial UE); excluido
@@ -314,7 +364,7 @@ Roadmap y criterios: [`.factory/ROADMAP.md`](.factory/ROADMAP.md),
 | [`docs/INSTALL.md`](docs/INSTALL.md) | instalación |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | operación y backup |
 | [`docs/RECOVERY.md`](docs/RECOVERY.md) | recuperación y restauración |
-| [`CHANGELOG.md`](CHANGELOG.md) | cambios 0.3.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | cambios 0.4.0 |
 | [`SECURITY.md`](SECURITY.md) | divulgación responsable |
 | [`specs/`](specs/README.md) | 21 especificaciones con aceptación |
 
