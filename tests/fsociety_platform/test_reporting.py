@@ -107,5 +107,6 @@ def test_duplicate_findings_rejected() -> None:
 
 def test_render_dispatch_and_unknown_format() -> None:
     assert render(report(), ReportFormat.JSON) == render_json(report())
+    assert isinstance(render(report(), "pdf"), bytes)
     with pytest.raises(ValueError):
-        render(report(), "pdf")
+        render(report(), "docx")
