@@ -3,20 +3,25 @@
 </h1>
 
 <p align="center">
-  <strong>CONTROL IS AN ILLUSION. AUTHORIZATION IS NOT.</strong><br>
-  Orquestación multiagente para reconocimiento autorizado, simulación de kill chain y reporting.
+  <strong>EVIDENCE FIRST · AUTHORIZATION ALWAYS · INTELLIGENCE ENGINEERED</strong><br>
+  Plataforma local-first de operaciones de seguridad autorizadas, OSINT,
+  inteligencia, custodia de evidencia, simulación defensiva y reporting.
 </p>
 
 <p align="center">
-  <img alt="WIP" src="https://img.shields.io/badge/status-WIP-ffcc66">
+  <img alt="Status" src="https://img.shields.io/badge/status-P0%20verified-ffcc66">
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-7dff9b">
   <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-7dff9b">
-  <img alt="Uso" src="https://img.shields.io/badge/use-authorized%20only-ff4d5e">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-201%20passing-7dff9b">
+  <img alt="Use" src="https://img.shields.io/badge/use-authorized%20only-ff4d5e">
 </p>
 
-> **Estado: EN PRUEBAS (WIP).** Esta no es la versión definitiva.
-> El modo `live` ejecuta OSINT pasivo y `nmap` contra targets **autorizados**.
-> Las fases 3–7 de la kill chain son simulación y no realizan acciones ofensivas.
+> **Estado: pre-producción.** La base P0 está implementada y verificada, pero
+> **no** es un producto completo ni production-ready. La ruta live legacy, la
+> API multi-tenant v2, el dashboard de 14 workbenches, PDF, CTI/MITRE, runtime
+> de IA y observabilidad OTel siguen pendientes. No se presentan como hechos.
+> Consulta [`.factory/TASKS.md`](.factory/TASKS.md) y
+> [`.factory/RELEASE_CHECKLIST.md`](.factory/RELEASE_CHECKLIST.md).
 
 ---
 
@@ -28,40 +33,235 @@ No está afiliado, patrocinado ni respaldado por Google, por ningún gobierno,
 por ninguna agencia estatal ni por los creadores de *Mr. Robot*.
 
 **No es un producto estatal ni un servicio oficial de hacking.** Es una
-herramienta técnica de laboratorio para equipos de seguridad que trabajan
-sobre sistemas propios o con autorización escrita. El estilo visual está
-inspirado en la estética hacker de la cultura pop; no reproduce assets de
-la serie ni reclama ninguna identidad institucional.
-
-El README original del upstream se conserva en
-[`README.upstream.md`](README.upstream.md) para preservar su documentación
-y atribución. La licencia Apache-2.0 se mantiene en [`LICENSE`](LICENSE).
+herramienta técnica para equipos de seguridad que trabajan sobre sistemas
+propios o con autorización escrita. El README original del upstream se conserva
+en [`README.upstream.md`](README.upstream.md); la licencia Apache-2.0 se mantiene
+en [`LICENSE`](LICENSE) y la atribución de terceros en [`NOTICE`](NOTICE).
 
 ---
 
-## Qué es esto
+## Novedades 0.3.0 — mejoras y correcciones
 
-`FsocietyHarnessHack` añade un producto de seguridad ofensiva **autorizada**
-sobre el harness original:
+### Seguridad y autorización
 
-- bus de eventos asíncrono y orquestador multiagente;
-- agentes reales de OSINT pasivo, análisis de vulnerabilidades y reporting;
-- alcance firmado con HMAC-SHA256 desde YAML;
-- memoria vectorial persistente;
-- API FastAPI con autenticación multiusuario por API key;
-- dashboard web;
-- rate limiting, empaquetado, Docker y CI/CD.
+- **Motor de autorización central, default-deny.** Documentos firmados
+  HMAC-SHA256 sobre JSON canónico, versionados, con expiración, `not_before`,
+  tenant/engagement, operaciones, puertos, agentes y aprobaciones. Comparación
+  de firma en tiempo constante. Revocación de engagement/documento y
+  `emergency_cancel`.
+- **DNS rebinding y SSRF mitigados en la nueva ruta.** El gateway resuelve DNS
+  una vez, rechaza direcciones privadas/loopback/link-local/reservadas/CGNAT,
+  conecta a la **IP fijada** conservando `Host` y SNI, y **re-autoriza cada
+  redirect**. Cabeceras sensibles se eliminan en saltos cross-origin.
+- **Auditoría encadenada.** Decisiones de autorización, peticiones de red y
+  ejecuciones de agentes se registran en un log con hash chain y redacción de
+  credenciales.
+- **Corrección crítica:** `metadata_harvester` seguía redirects fuera del
+  alcance. Ahora los rechaza.
+- **Corrección crítica:** la API key de administrador se imprimía en logs al
+  arrancar. Ahora se escribe una sola vez en `admin_api_key.txt` con permisos
+  `0600` y nunca se registra.
+- **Corrección alta:** defaults permisivos de la API (scope sin firma, fallback
+  al ejemplo, docs públicas). Ahora: firma obligatoria, fallback desactivado,
+  docs desactivadas salvo opt-in (y prohibidas en producción).
+- **Corrección alta:** CSP permitía `unsafe-inline` en scripts/estilos. El
+  dashboard se externalizó a `/static/styles.css` y `/static/app.js` con CSP
+  estricta (`script-src 'self'; style-src 'self'`).
+- **Corrección alta:** API keys sin ciclo de vida. Ahora expiración, rotación,
+  revocación, `last_used_at` y protección del último admin.
+- **Corrección alta:** rate limiter con memoria ilimitada. Ahora mapa acotado
+  con TTL/LRU.
+- **Corrección alta:** `secret_scanner` crasheaba por `__dict__` en dataclasses
+  con `slots`; ahora usa `asdict` y limita tamaño de fichero.
+- **Corrección alta:** inyección de opciones en `nmap` vía `ports`/`target`;
+  ahora regex estricta, rangos válidos y rechazo de targets que empiezan por `-`.
+- **Corrección media:** CIDR IPv6 no se reconocía; ahora `ipaddress.ip_network`.
+- **Corrección media:** sufijo de subdominio aceptaba `eviltarget.com`; ahora
+  solo límites de punto.
+- **Corrección media:** persistencia de memoria no atómica; ahora temp + fsync +
+  `os.replace`.
+- **Endurecimiento:** Docker compose con root filesystem read-only, `cap_drop:
+  ALL`, usuario no-root, tmpfs y límites de memoria/PIDs.
+- **Gate explícito:** `--allow-unsigned` en modo live exige
+  `REDTEAM_ALLOW_UNSIGNED_LIVE=1`; no es un bypass silencioso.
 
-La kill chain completa se ejecuta en dos modos:
+### Plataforma nueva (`fsociety/`)
 
-| Modo | Fases 1–2 | Fases 3–7 | Uso |
-|---|---|---|---|
-| `simulation` | datos sintéticos | stubs simulados | demos, tests, desarrollo |
-| `live` | OSINT real + `nmap`/NVD | stubs simulados | reconocimiento autorizado |
+- **Event store durable** SQLite WAL con hash chain, idempotencia, replay,
+  deliveries, checkpoints, dead-letter queue y recuperación tras reinicio.
+- **Bus durable** con colas acotadas, backpressure, reintentos con backoff,
+  DLQ y parada ordenada.
+- **Runtime de agentes** con manifiestos Pydantic, registro explícito (sin
+  imports dinámicos), permisos, presupuestos, timeout, salud y validación de
+  entrada/salida.
+- **Custodia de evidencia** con bytes inmutables, SHA-256, anotaciones
+  append-only encadenadas, manifiestos canónicos, checkpoints Ed25519 (fallback
+  HMAC explícito), historial de acceso y purga auditada.
+- **Estado de hallazgos** `OBSERVED/INFERRED/VALIDATED/SIMULATED/NOT_TESTED/
+  INCONCLUSIVE/BLOCKED`. `VALIDATED` exige evidencia; `SIMULATED` es terminal.
+- **Reporting determinista** Markdown/HTML/JSON/CSV con escape, confianza,
+  evidencia y aviso de simulación.
+- **Configuración tipada** con validación fail-closed en producción.
+- **CLI de operador** para inicializar stores, emitir/verificar alcance firmado
+  y comprobar integridad.
 
-En ambos modos los payloads de las fases 3–7 incluyen `simulated: True` y los
-campos de explotación, C2, exfiltración y borrado de rastros quedan en
-`False` / `not_attempted`.
+### Documentación y supply chain
+
+- `.factory/` con spec maestra, arquitectura, modelo de seguridad, threat model,
+  modelo de datos, contratos de API y agentes, auditorías, roadmap, tareas,
+  criterios de aceptación y trazabilidad.
+- `specs/001..021` con `SPEC.md` y `ACCEPTANCE.md` por feature.
+- `NOTICE`, `SECURITY.md`, `AGENTS.md`, `CHANGELOG.md`, manuales de instalación,
+  operaciones y recuperación.
+- `pyproject.toml`: autores del fork (no Google), extra `platform`, entry point
+  `fsociety`, inclusión de `fsociety*`, dev tools de auditoría.
+- CI nuevo con compile, ruff, pytest, pip-audit, bandit, build y Docker.
+- `MANIFEST.in`/`.dockerignore` excluyen el material WorkBuddy restringido.
+
+---
+
+## Qué hay implementado (verificado)
+
+| Área | Estado | Evidencia |
+|---|---|---|
+| Autorización firmada/default-deny/tenant/approvals/revocación | Implementado | `fsociety/security/authorization/`, tests de autorización |
+| DNS pinning, IP pública, redirect re-auth, límites de red | Implementado | `infrastructure/network/`, `test_network_gateway.py` |
+| Event store/bus durable, DLQ, replay | Implementado | `test_event_store.py`, `test_event_bus.py` |
+| Runtime de agentes, presupuestos, salud | Implementado | `test_agent_runtime.py` |
+| Custodia de evidencia y checkpoints | Implementado | `test_evidence_custody.py` |
+| Hallazgos con estados y evidencia | Implementado | `domain/findings.py`, tests |
+| Reporting MD/HTML/JSON/CSV | Implementado | `test_reporting.py` |
+| API hardening + ciclo de vida de claves | Implementado | `test_api_hardening.py` |
+| Configuración y CLI | Implementado | `test_config.py`, `fsociety.cli` |
+| OSINT/attack surface/vuln intel/CTI/MITRE/simulation/memory/AI/dashboard/PDF/OTel | Parcial o planificado | `.factory/ROADMAP.md`, `specs/` |
+
+**Tests:** `201 passed` en la verificación local (`python -m pytest -q`), sin
+skips/xfails para forzar el resultado. No se publica un porcentaje de cobertura
+porque no se ha medido de forma reproducible.
+
+---
+
+## Arquitectura
+
+```
+fsociety/
+├── shared/                 canonical JSON, hashes, ids, clock, logging redactado
+├── domain/                 hallazgos, estados, severidad
+├── security/authorization/ documentos, firma, scope, resolver, validator, engine, audit
+├── infrastructure/
+│   ├── persistence/        SQLite, event store, evidence store
+│   └── network/            gateway + rate limiter acotado
+├── orchestration/events/   bus durable (retry, DLQ, checkpoint, recovery)
+├── agents/                 contratos Pydantic, registry, runtime, budgets, health
+├── evidence/               custodia
+├── reporting/              renderers deterministas
+├── api/                    middleware de seguridad reutilizable
+└── config.py, cli.py
+```
+
+La regla de dependencias está en `.factory/ARCHITECTURE.md`: dominio y
+seguridad no importan FastAPI, SQLite, httpx ni SDKs de LLM. El paquete legacy
+`redteam/` se conserva como capa de compatibilidad y deuda de migración
+documentada.
+
+---
+
+## Instalación rápida
+
+Requisitos: Python 3.12+ (probado en 3.14), Linux/Windows. `nmap` solo es
+necesario para la ruta live legacy.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[platform,redteam,dev]"
+```
+
+Configura secretos (nunca los commitees):
+
+```bash
+cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+### Plataforma nueva
+
+```bash
+export FSOCIETY_AUTHORIZATION_SECRET="<secreto-de-48-bytes>"
+python -m fsociety.cli init-db
+python -m fsociety.cli issue-scope \
+  --tenant local --engagement lab \
+  --target example.com \
+  --operation passive_osint --operation http_request \
+  --hours 24 --output data/authorization.yaml
+python -m fsociety.cli verify-scope data/authorization.yaml
+python -m fsociety.cli status
+```
+
+### API legacy endurecida
+
+```bash
+cp redteam/authorized_scope.example.yaml redteam/authorized_scope.yaml
+# edita engagement, authorized_until y targets reales
+export REDTEAM_SCOPE_SECRET="<secreto-de-48-bytes>"
+python -m redteam.scope_cli sign redteam/authorized_scope.yaml
+python -m redteam.api.server
+```
+
+- Dashboard: `http://127.0.0.1:8000/`
+- Health: `/health`, `/api/v1/health`
+- Readiness: `/api/v1/readiness`
+- OpenAPI: solo con `REDTEAM_API_DOCS=1` (prohibido en producción).
+- Si no defines `REDTEAM_ADMIN_API_KEY`, la primera clave de admin se escribe en
+  `data/admin_api_key.txt` con permisos `0600`; no aparece en logs.
+
+### Docker opcional
+
+```bash
+mkdir -p data reports redteam/vector_db
+docker compose up --build
+```
+
+Contenedor no-root, root filesystem read-only, `cap_drop: ALL`, tmpfs y límites.
+
+---
+
+## Modelo de seguridad en una página
+
+1. **Default deny.** Sin documento firmado que cubra tenant, engagement,
+   operación, target/puerto/agente y aprobación, se deniega.
+2. **DNS pinning.** Se resuelve una vez, se validan todas las IPs y se conecta a
+   la IP fijada con Host/SNI original. Autorizar un hostname no autoriza
+   implícitamente cualquier IP futura.
+3. **Redirects re-autorizados.** Un salto a otro host requiere autorización; las
+   credenciales no se reenvían cross-origin.
+4. **Evidencia primero.** `VALIDATED` exige evidencia; `SIMULATED` queda marcado
+   para siempre. La IA (cuando exista) no es fuente de evidencia.
+5. **Secretos fuera de logs.** Redacción y archivos `0600`; sin credenciales por
+   defecto en producción.
+6. **Límites en todo.** Colas, respuestas, rate limits, concurrencia, timeouts,
+   presupuestos de agentes y buckets acotados.
+
+Detalle completo: [`.factory/SECURITY_MODEL.md`](.factory/SECURITY_MODEL.md) y
+[`.factory/THREAT_MODEL.md`](.factory/THREAT_MODEL.md).
+
+---
+
+## Tests
+
+```bash
+python -m compileall -q fsociety redteam
+python -m pytest tests/fsociety_platform -q   # 80 passed
+python -m pytest redteam/tests -q             # 51 passed
+python -m pytest -q                           # 201 passed
+```
+
+Cubren: firma/tamper/expiración/tenant/scope/aprobaciones/revocación, DNS
+rebinding, IPs privadas, redirects, límites, headers, rate limit, idempotencia,
+replay, DLQ, recuperación, presupuestos, timeouts, evidencia/checkpoints,
+estados de hallazgos, reporting, CSP, rotación/revocación/expiración de claves,
+request IDs y regresiones legacy. No se usan targets reales de terceros.
 
 ---
 
@@ -76,374 +276,54 @@ Este repositorio **no implementa** y no aceptará como funcionalidad genérica:
 - exfiltración de datos;
 - borrado de logs, timestomping o cualquier técnica anti-forense.
 
-El objetivo es medir y documentar superficie de exposición dentro de un
-engagement autorizado, no construir un producto ofensivo descontrolado.
-Si necesitas capacidades adicionales, deben vivir en el contrato, el alcance
-y el marco legal de ese engagement concreto, no como un botón genérico.
+La simulación de adversario es **defensiva**: telemetría sintética, objetivos de
+detección y validación de controles. Los stubs legacy siguen publicando
+`simulated: true`, `attempted: false`, `success: false` y
+`capability: "not_implemented"`.
 
 ---
 
-## Arquitectura
+## Estado honesto y siguientes pasos
 
-```text
-                 ┌──────────────────────────────────────────┐
-                 │              FastAPI / UI                │
-                 │  API keys · SQLite · rate limit · JWT*   │
-                 └───────────────────┬──────────────────────┘
-                                     │
-                 ┌───────────────────▼──────────────────────┐
-                 │           Orchestrator + EventBus        │
-                 │        asyncio pub/sub · correlation     │
-                 └───┬───────────┬───────────┬──────────────┘
-                     │           │           │
-          ┌──────────▼──┐  ┌─────▼─────┐  ┌──▼─────────────┐
-          │ OSINTAgent  │  │ VulnAgent │  │ ReportingAgent │
-          │ crt.sh      │  │ nmap      │  │ Markdown       │
-          │ headers     │  │ NVD/CVE   │  │ findings       │
-          └─────────────┘  └───────────┘  └────────────────┘
-                     │           │
-          ┌──────────▼───────────▼──────────────────────────┐
-          │        Signed scope · Guardrails · Memory       │
-          │  HMAC-SHA256 YAML · vector recall · SQLite      │
-          └─────────────────────────────────────────────────┘
-```
+**No aprobado para producción.** Bloqueos abiertos:
 
-\* La autenticación implementada es por API key Bearer / `X-API-Key`; no se
-emiten JWT. El diagrama indica el punto de extensión.
+1. Migrar los conectores live legacy (httpx/nmap directos) al gateway; eliminar
+   la ruta que no fija DNS.
+2. API v2 con aislamiento multi-tenant real.
+3. PDF, dashboard de 14 workbenches, OTel, CTI/MITRE/simulation, memoria híbrida
+   y runtime de IA opcional.
+4. SBOM + pip-audit + SAST + escaneo de secretos con primera ejecución verde.
+5. Pentest independiente.
+6. Revisión legal del material WorkBuddy (restricción territorial UE); excluido
+   de wheels/sdist/Docker, pero presente en el árbol Git.
 
-### Componentes principales
-
-| Componente | Ruta | Descripción |
-|---|---|---|
-| Bus y orquestador | `redteam/core/engine.py` | Pub/Sub asíncrono, `Agent`, `Orchestrator` |
-| Guardrails | `redteam/core/guardrails.py` | Alcance firmado, expiración, CIDR, subdominios |
-| Memoria vectorial | `redteam/core/memory_manager.py` | Embeddings por hashing + backend Chroma opcional |
-| Meta-agente | `redteam/core/meta_agent.py` | Backoff y aprendizaje operativo |
-| OSINT | `redteam/agents/osint_agent/` | Certificate Transparency, cabeceras, robots.txt, secretos locales |
-| Vulnerabilidades | `redteam/agents/vuln_agent/` | `nmap` + correlación NVD |
-| Reporting | `redteam/agents/reporting_agent/` | Informe Markdown ordenado por severidad |
-| Kill chain | `redteam/killchain/` | 7 fases; 1–2 reales en `live`, 3–7 simuladas |
-| API/UI | `redteam/api/` | FastAPI, SQLite, dashboard, auth, rate limiting |
-| CLI de alcance | `redteam/scope_cli.py` | Firmar/verificar `authorized_scope.yaml` |
-| CI/CD | `.github/workflows/` | Lint, tests, wheel, Docker, GHCR en tags |
+Roadmap y criterios: [`.factory/ROADMAP.md`](.factory/ROADMAP.md),
+[`.factory/TASKS.md`](.factory/TASKS.md),
+[`.factory/ACCEPTANCE_CRITERIA.md`](.factory/ACCEPTANCE_CRITERIA.md).
 
 ---
 
-## Quickstart
+## Documentación
 
-### 1. Entorno
-
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-pip install -e ".[redteam,dev]"
-```
-
-`nmap` solo es necesario para el modo `live`. En Debian/Ubuntu:
-
-```bash
-sudo apt-get install nmap
-```
-
-### 2. Alcance autorizado
-
-```bash
-cp redteam/authorized_scope.example.yaml redteam/authorized_scope.yaml
-# edita engagement, authorized_until y targets REALES
-```
-
-El fichero `redteam/authorized_scope.yaml` está ignorado por git porque puede
-contener información sensible del cliente.
-
-Firma el alcance para el modo `live`:
-
-```bash
-export REDTEAM_SCOPE_SECRET="un-secreto-largo-y-aleatorio"
-python -m redteam.scope_cli sign redteam/authorized_scope.yaml
-python -m redteam.scope_cli verify redteam/authorized_scope.yaml
-```
-
-La firma cubre `engagement`, `authorized_until` y `targets`. Si alguien edita
-el YAML después de firmarlo, la verificación falla y la misión se bloquea.
-
-### 3. Simulación (sin red)
-
-```bash
-python main.py --mode simulation
-```
-
-Recorre las 7 fases, genera `reports/<mission_id>.md` y no hace peticiones de
-red. Es el modo recomendado para tests y demos.
-
-### 4. Live (reconocimiento autorizado)
-
-```bash
-python main.py --mode live --scope redteam/authorized_scope.yaml --target example.com
-```
-
-Requisitos:
-
-- alcance firmado y no expirado;
-- `REDTEAM_SCOPE_SECRET` disponible;
-- `nmap` en `PATH`;
-- salida a `crt.sh` y a la API de NVD;
-- autorización escrita para el target.
-
-El modo live ejecuta OSINT pasivo y `nmap`; las fases 3–7 siguen siendo
-simulación.
-
-### 5. Tests
-
-```bash
-pytest redteam/tests -q
-ruff check redteam main.py
-```
+| Documento | Contenido |
+|---|---|
+| [`.factory/MASTER_SPEC.md`](.factory/MASTER_SPEC.md) | alcance y estado real |
+| [`.factory/ARCHITECTURE.md`](.factory/ARCHITECTURE.md) | arquitectura y límites |
+| [`.factory/SECURITY_AUDIT.md`](.factory/SECURITY_AUDIT.md) | hallazgos verificados y remediación |
+| [`.factory/LICENSE_AUDIT.md`](.factory/LICENSE_AUDIT.md) | licencias y WorkBuddy |
+| [`docs/INSTALL.md`](docs/INSTALL.md) | instalación |
+| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | operación y backup |
+| [`docs/RECOVERY.md`](docs/RECOVERY.md) | recuperación y restauración |
+| [`CHANGELOG.md`](CHANGELOG.md) | cambios 0.3.0 |
+| [`SECURITY.md`](SECURITY.md) | divulgación responsable |
+| [`specs/`](specs/README.md) | 21 especificaciones con aceptación |
 
 ---
 
-## API + dashboard
-
-### Arranque local
-
-```bash
-export REDTEAM_SCOPE_SECRET="un-secreto-largo-y-aleatorio"
-export REDTEAM_ADMIN_API_KEY="rt_admin_cambia-esto"
-python -m redteam.api.server
-```
-
-Abre `http://127.0.0.1:8000`. El dashboard pide la API key y la guarda solo en
-`sessionStorage`. La documentación OpenAPI está en `/api/docs` si
-`REDTEAM_API_DOCS=1`.
-
-Si no defines `REDTEAM_ADMIN_API_KEY`, la primera ejecución genera una y la
-escribe en el log de advertencia. En producción define siempre la variable.
-
-### Autenticación
-
-```http
-Authorization: Bearer rt_<key_id>_<secreto>
-```
-
-o:
-
-```http
-X-API-Key: rt_<key_id>_<secreto>
-```
-
-Las API keys se almacenan con PBKDF2-HMAC-SHA256 (200 000 iteraciones) y salt
-individual. Los usuarios tienen rol `admin` o `user`. Un usuario normal solo
-ve sus propias misiones; un admin ve todas.
-
-### Endpoints principales
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| `GET` | `/health` | Health check |
-| `GET` | `/api/v1/scope` | Alcance cargado y estado de firma |
-| `GET` | `/api/v1/users/me` | Usuario autenticado |
-| `GET` | `/api/v1/users` | Listar usuarios (admin) |
-| `POST` | `/api/v1/users` | Crear usuario (admin) |
-| `POST` | `/api/v1/missions` | Crear misión |
-| `GET` | `/api/v1/missions` | Listar misiones visibles |
-| `GET` | `/api/v1/missions/{id}` | Estado y resultado |
-| `GET` | `/api/v1/missions/{id}/events` | Stream de eventos persistido |
-| `GET` | `/api/v1/missions/{id}/report` | Informe Markdown |
-| `POST` | `/api/v1/missions/{id}/cancel` | Cancelar misión |
-
-Ejemplo:
-
-```bash
-curl -s -X POST http://127.0.0.1:8000/api/v1/missions \
-  -H "Authorization: Bearer $REDTEAM_ADMIN_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"target":"example.com","mode":"simulation"}'
-```
-
-### Rate limiting
-
-El middleware aplica un token bucket por API key o IP a todas las rutas
-`/api/` (excepto `/api/v1/health`). Configuración:
-
-```bash
-REDTEAM_RATE_LIMIT_CAPACITY=60
-REDTEAM_RATE_LIMIT_REFILL=1.0
-```
-
-Las respuestas incluyen `X-RateLimit-Limit`, `X-RateLimit-Remaining` y, al
-limitar, `Retry-After`.
-
-### Multiusuario
-
-El administrador crea usuarios:
-
-```bash
-curl -s -X POST http://127.0.0.1:8000/api/v1/users \
-  -H "Authorization: Bearer $REDTEAM_ADMIN_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"username":"analista","role":"user"}'
-```
-
-La respuesta incluye la API key **una sola vez**. Guárdala de forma segura.
-
----
-
-## Memoria vectorial
-
-`MemoryManager` usa por defecto `HashingEmbeddingBackend`:
-
-- tokens de palabras y n-gramas;
-- proyección determinista con BLAKE2b a 1024 dimensiones;
-- similitud coseno;
-- persistencia JSON en `redteam/vector_db/memory.json`;
-- sin red, sin modelos externos y sin dependencias pesadas.
-
-Backend Chroma opcional:
-
-```bash
-pip install -e ".[chroma]"
-```
-
-```python
-from redteam.core.memory_manager import ChromaVectorBackend, MemoryManager
-
-memory = MemoryManager(
-    backend=ChromaVectorBackend(
-        path="redteam/vector_db/chroma",
-        collection_name="fsociety_memory",
-    )
-)
-```
-
-Si no pasas `embedding_function`, Chroma puede descargar su modelo por
-defecto. Para entornos offline, pasa un callable compatible o usa el backend
-de hashing.
-
----
-
-## Firma de alcance
-
-Formato del YAML:
-
-```yaml
-engagement: "cliente-2026-q1"
-authorized_until: "2026-12-31"
-targets:
-  - "example.com"
-  - "192.0.2.0/24"
-signature: "hmac-sha256-hex"
-```
-
-Reglas:
-
-- `authorized_until` expirado ⇒ bloqueo;
-- target debe coincidir exactamente, ser subdominio de una entrada o caer en
-  un CIDR autorizado;
-- el modo `live` exige `signature` y secreto válido;
-- el modo `simulation` puede usar alcance sin firmar para laboratorio.
-
-CLI:
-
-```bash
-python -m redteam.scope_cli sign redteam/authorized_scope.yaml
-python -m redteam.scope_cli verify redteam/authorized_scope.yaml
-```
-
-El secreto se lee de `REDTEAM_SCOPE_SECRET` por defecto. Nunca lo commitees.
-
----
-
-## Docker / despliegue
-
-```bash
-cp .env.example .env
-# edita .env y coloca un alcance firmado en ./data/authorized_scope.yaml
-
-mkdir -p data reports
-cp redteam/authorized_scope.example.yaml data/authorized_scope.yaml
-# edita data/authorized_scope.yaml y fírmalo con REDTEAM_SCOPE_SECRET
-
-docker compose up --build
-```
-
-El contenedor:
-
-- instala `nmap` y `ca-certificates`;
-- corre como usuario no root;
-- publica solo en `127.0.0.1:8000` por defecto;
-- persiste SQLite, memoria y reportes en volúmenes;
-- tiene healthcheck en `/health`.
-
-Para producción, coloca delante un reverse proxy con TLS, define
-`REDTEAM_ADMIN_API_KEY`, `REDTEAM_SCOPE_SECRET` y limita el acceso por red.
-
----
-
-## CI/CD
-
-- `.github/workflows/redteam-ci.yml`: lint, tests, wheel y build Docker en
-  cada push/PR que toque `redteam/`, `main.py` o `pyproject.toml`.
-- `.github/workflows/redteam-release.yml`: en tags `v*`, publica la imagen en
-  GHCR (`ghcr.io/<owner>/<repo>`).
-
-Comandos locales equivalentes:
-
-```bash
-ruff check redteam main.py
-pytest redteam/tests -q
-python -m build
-docker build -f redteam/Dockerfile -t fsociety-harness-hack:local .
-```
-
----
-
-## Estructura del repositorio
-
-```text
-.
-├── main.py                     # entrypoint simulación/live
-├── redteam/
-│   ├── api/                    # FastAPI, SQLite, dashboard
-│   ├── agents/                 # OSINT, vulnerabilidades, reporting
-│   ├── core/                   # bus, guardrails, memoria, meta-agente
-│   ├── killchain/              # fases 1–7, live y simulación
-│   ├── theme/                  # banner y efectos de terminal
-│   ├── tests/                  # pytest
-│   ├── authorized_scope.example.yaml
-│   ├── Dockerfile
-│   └── requirements.txt
-├── .github/workflows/          # CI/CD
-├── docker-compose.yml
-├── pyproject.toml
-├── README.upstream.md          # README original de Harness²
-└── LICENSE                     # Apache-2.0
-```
-
----
-
-## Upstream, licencia y atribución
-
-Este proyecto es un fork de **Harness²**:
-
-- Upstream: <https://github.com/harness2/harness2>
-- Paper: <https://arxiv.org/pdf/2610.14224>
-- Licencia original: Apache-2.0, Copyright Google LLC.
-- El código upstream conserva sus avisos de copyright y licencia.
-- Los cambios de este fork se distribuyen bajo la misma licencia Apache-2.0.
-
-Consulta [`LICENSE`](LICENSE), [`README.upstream.md`](README.upstream.md) y
-[`STATUS.md`](STATUS.md).
-
----
-
-## Disclaimer
-
-Este software se proporciona **tal cual**, sin garantías. El uso de técnicas
-de reconocimiento, escaneo o explotación contra sistemas sin autorización
-expresa y por escrito puede ser ilegal. El operador es el único responsable
-de cumplir la ley, el contrato y el alcance autorizado.
-
-No es un producto gubernamental, no representa a ningún Estado y no debe
-presentarse como una herramienta oficial de ninguna agencia.
-
-> "Hello, friend." — pero con un `authorized_scope.yaml` firmado.
+## Licencia y procedencia
+
+Apache-2.0. El benchmark upstream de Google conserva su licencia y atribución.
+El fork es independiente y no oficial. `NOTICE` lista los componentes de
+terceros. **WorkBuddy Bench tiene una restricción territorial (no destinado a la
+UE)** y no debe redistribuirse ni desplegarse sin revisión legal; está excluido
+de los artefactos Python y Docker.
