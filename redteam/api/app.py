@@ -8,10 +8,13 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from fsociety.api.security import configure_cors, install_security_middleware
+from fsociety.shared.logging import get_request_id
 from redteam.api.auth import current_user, get_db, require_admin
 from redteam.api.missions import MissionService
 from redteam.api.rate_limit import RateLimitMiddleware, TokenBucketLimiter
@@ -30,7 +33,7 @@ from redteam.api.store import Database
 from redteam.core.guardrails import HarnessGuardrails, ScopePolicy, ScopeViolation
 
 logger = logging.getLogger("redteam.api")
-VERSION = "0.2.0-wip"
+VERSION = "0.3.0"
 STATIC_DIR = Path(__file__).parent / "static"
 
 
@@ -38,12 +41,17 @@ def _load_guardrails(settings: Settings) -> HarnessGuardrails:
     path = Path(settings.scope_path)
     if not path.exists():
         fallback = Path("redteam/authorized_scope.example.yaml")
-        if fallback.exists():
-            logger.warning("No existe %s; usando %s", path, fallback)
+        if settings.allow_example_scope and fallback.exists():
+            logger.warning(
+                "No existe %s; usando %s por REDTEAM_ALLOW_EXAMPLE_SCOPE=1",
+                path,
+                fallback,
+            )
             path = fallback
         else:
             raise RuntimeError(
-                f"No existe el alcance {path}. Copia authorized_scope.example.yaml."
+                f"No existe el alcance {path}. Copia authorized_scope.example.yaml, "
+                "edítalo y fírmalo; el fallback de ejemplo está desactivado."
             )
     secret = os.environ.get(settings.scope_secret_env)
     policy = ScopePolicy.from_yaml(
@@ -86,13 +94,21 @@ def _safe_report_path(mission: dict[str, Any], settings: Settings) -> Path:
     return candidate
 
 
+def _write_admin_key_file(settings: Settings, api_key: str) -> Path:
+    destination = settings.admin_key_file or (settings.db_path.parent / "admin_api_key.txt")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(api_key + "\n", encoding="utf-8")
+    os.chmod(destination, 0o600)
+    return destination
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     app = FastAPI(
         title="FsocietyHarnessHack API",
         description=(
             "Orquestación de reconocimiento autorizado y kill chain simulada. "
-            "WIP / solo uso autorizado."
+            "Solo uso autorizado."
         ),
         version=VERSION,
         docs_url="/api/docs" if settings.api_docs else None,
@@ -103,18 +119,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     db = Database(settings.db_path)
     admin_key = db.ensure_admin(settings.admin_username, settings.admin_api_key)
     if admin_key:
+        destination = _write_admin_key_file(settings, admin_key)
         logger.warning(
-            "Admin API key generada para '%s': %s "
-            "(define REDTEAM_ADMIN_API_KEY para controlarla)",
+            "Admin API key generada para '%s'. Se escribió una sola vez en %s "
+            "(permisos 0600). Define REDTEAM_ADMIN_API_KEY para controlarla.",
             settings.admin_username,
-            admin_key,
+            destination,
         )
     elif settings.admin_api_key:
         existing = db.authenticate(settings.admin_api_key)
         if existing is None or existing["role"] != "admin":
             logger.warning(
-                "REDTEAM_ADMIN_API_KEY no corresponde a un admin existente; "
-                "revisa la base de datos o elimina %s para re-inicializar.",
+                "REDTEAM_ADMIN_API_KEY no corresponde a un admin existente o está "
+                "expirada/revocada; revisa %s.",
                 settings.db_path,
             )
 
@@ -129,30 +146,52 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     limiter = TokenBucketLimiter(
         capacity=settings.rate_limit_capacity,
         refill_per_second=settings.rate_limit_refill,
+        max_buckets=settings.rate_limit_max_buckets,
     )
     app.add_middleware(RateLimitMiddleware, limiter=limiter)
-    if settings.cors_origins:
-        app.add_middleware(
-            CORSMiddleware,
-            allow_origins=list(settings.cors_origins),
-            allow_credentials=True,
-            allow_methods=["GET", "POST", "OPTIONS"],
-            allow_headers=["Authorization", "Content-Type", "X-API-Key"],
+    configure_cors(
+        app, origins=settings.cors_origins, allow_credentials=True
+    )
+    install_security_middleware(app)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(
+        request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
+        return JSONResponse(
+            {
+                "detail": exc.detail,
+                "code": f"http_{exc.status_code}",
+                "request_id": get_request_id(),
+            },
+            status_code=exc.status_code,
+            headers=exc.headers,
         )
 
-    @app.middleware("http")
-    async def security_headers(request: Request, call_next):
-        response = await call_next(request)
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
-        response.headers.setdefault(
-            "Content-Security-Policy",
-            "default-src 'self'; script-src 'self' 'unsafe-inline'; "
-            "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-            "connect-src 'self'; frame-ancestors 'none'",
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            {
+                "detail": exc.errors(),
+                "code": "validation_error",
+                "request_id": get_request_id(),
+            },
+            status_code=422,
         )
-        return response
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("error no controlado en la API", exc_info=exc)
+        return JSONResponse(
+            {
+                "detail": "internal server error",
+                "code": "internal_error",
+                "request_id": get_request_id(),
+            },
+            status_code=500,
+        )
 
     if STATIC_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -160,7 +199,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/health", response_model=HealthOut)
     @app.get("/api/v1/health", response_model=HealthOut)
     async def health() -> HealthOut:
-        return HealthOut(status="ok", version=VERSION)
+        return HealthOut(status="ok", version=VERSION, ready=True)
+
+    @app.get("/api/v1/readiness", response_model=HealthOut)
+    async def readiness(
+        state_db: Database = Depends(get_db),
+        state_guardrails: HarnessGuardrails = Depends(get_guardrails),
+    ) -> HealthOut:
+        checks = {
+            "database": "ok" if state_db.list_users() is not None else "error",
+            "scope": "signed" if state_guardrails.signed else "unsigned",
+        }
+        return HealthOut(status="ok", version=VERSION, ready=True, checks=checks)
 
     @app.get("/", response_class=HTMLResponse, response_model=None, include_in_schema=False)
     async def dashboard() -> HTMLResponse | FileResponse:
@@ -189,6 +239,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def me(user: dict[str, Any] = Depends(current_user)) -> UserOut:
         return UserOut(**user)
 
+    @app.post("/api/v1/users/me/rotate", response_model=UserCreated)
+    async def rotate_my_key(
+        user: dict[str, Any] = Depends(current_user),
+        state_db: Database = Depends(get_db),
+    ) -> UserCreated:
+        key = state_db.rotate_key(user["id"])
+        updated = state_db.get_user(user["id"])
+        if updated is None:
+            raise HTTPException(status_code=404, detail="usuario no encontrado")
+        return UserCreated(**updated, api_key=key)
+
     @app.get("/api/v1/users", response_model=list[UserOut])
     async def list_users(
         _admin: dict[str, Any] = Depends(require_admin),
@@ -207,10 +268,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         state_db: Database = Depends(get_db),
     ) -> UserCreated:
         try:
-            created = state_db.create_user(payload.username, role=payload.role)
+            created = state_db.create_user(
+                payload.username,
+                role=payload.role,
+                expires_at=payload.expires_at.isoformat() if payload.expires_at else None,
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return UserCreated(**created)
+
+    @app.post("/api/v1/users/{user_id}/rotate", response_model=UserCreated)
+    async def rotate_user_key(
+        user_id: str,
+        _admin: dict[str, Any] = Depends(require_admin),
+        state_db: Database = Depends(get_db),
+    ) -> UserCreated:
+        try:
+            key = state_db.rotate_key(user_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        updated = state_db.get_user(user_id)
+        if updated is None:
+            raise HTTPException(status_code=404, detail="usuario no encontrado")
+        return UserCreated(**updated, api_key=key)
+
+    @app.post("/api/v1/users/{user_id}/revoke", response_model=UserOut)
+    async def revoke_user(
+        user_id: str,
+        _admin: dict[str, Any] = Depends(require_admin),
+        state_db: Database = Depends(get_db),
+    ) -> UserOut:
+        try:
+            state_db.revoke_user(user_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        updated = state_db.get_user(user_id)
+        if updated is None:
+            raise HTTPException(status_code=404, detail="usuario no encontrado")
+        return UserOut(**updated)
 
     @app.post(
         "/api/v1/missions",
