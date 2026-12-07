@@ -4,6 +4,56 @@ All notable changes are documented here. Format: Keep a Changelog; versioning:
 SemVer. This project is pre-1.0 and the API may change with explicit migration
 notes.
 
+## [0.4.0] — 2026-12-07
+
+### Added
+
+- OSINT engine with provenance-aware observations, CT/HTTP/DNS adapters through
+  the authorized gateway, evidence linking, adapter timeout/error isolation and
+  tenant/engagement-scoped collection.
+- Attack-surface inventory: assets, services, technologies, snapshots,
+  deterministic fingerprints, baseline and change detection.
+- Version-aware vulnerability intelligence: CPE matching, version ranges,
+  deduplication, KEV/EPSS-aware ranking, `INFERRED`-only findings and a
+  gateway-backed NVD 2.0 adapter/parser.
+- CTI: IOC normalization/defanging, TLP sharing policy, tenant-scoped durable
+  repository, safe STIX 2.1 indicator parsing and TAXII/MISP feed interfaces.
+- MITRE ATT&CK: versioned catalogue validation, fingerprints, tactic/technique
+  lookup and defensive coverage analytics with unknown-technique reporting.
+- Defensive adversary simulation: synthetic, always-labelled events, scenario
+  validation, detection objectives, coverage evaluation and source safety test.
+- Hybrid memory: SQLite FTS5 lexical retrieval + deterministic hashing vectors,
+  tenant/namespace isolation, deletion and query-safety handling.
+- Optional AI runtime: provider abstraction, gateway-backed OpenAI/Ollama
+  adapters, token budgets/timeouts, prompt-injection assessment/isolation,
+  strict JSON output and evidence-or-hypothesis enforcement.
+- Offline PDF reporting with pagination, text escaping, simulation labels and
+  optional Poppler extraction test.
+- Tenant-scoped API v2: engagements, signed document issuance/revocation,
+  durable events, evidence metadata/content, health and metrics; v1 users now
+  carry tenant ids.
+- Observability: bounded/redacted metrics registry and a tracing interface with
+  an in-memory tracer.
+- Evaluation lab: deterministic cases, exact/containment scoring, per-case
+  failure isolation and baseline/current regression comparison.
+- Dashboard platform tab: tenant, engagement issuance, durable events, evidence
+  and platform health with loading/empty/error states.
+
+### Changed
+
+- Version 0.4.0; 264 tests passing (140 platform, 54 redteam).
+- Authorization adds the `ai_inference` operation.
+- README, specs, factory docs and CI counts updated for P1.
+
+### Still open
+
+- Legacy live connectors still bypass the gateway (security blocker).
+- TAXII/MISP concrete clients, full ATT&CK dataset import, EPSS/KEV feed
+  ingestion, full 14-workbench dashboard, OTel exporters, specialized AI
+  agents, multi-process storage, SBOM/release automation and independent
+  penetration test remain pending.
+- WorkBuddy territorial restriction remains a legal blocker.
+
 ## [0.3.0] — 2026-12-07
 
 ### Added
