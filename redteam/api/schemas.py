@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     role: Literal["admin", "user"] = "user"
+    tenant_id: str = Field(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     expires_at: datetime | None = None
 
 
@@ -18,6 +19,7 @@ class UserOut(BaseModel):
     id: str
     username: str
     role: str
+    tenant_id: str = "default"
     active: bool
     created_at: str
     expires_at: str | None = None
