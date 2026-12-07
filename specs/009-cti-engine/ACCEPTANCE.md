@@ -1,6 +1,6 @@
 # ACCEPTANCE 009 — CTI Engine
 
-**Status:** Planned
+**Status:** Partial: IOC/STIX/repository implemented; TAXII/MISP clients pending
 
 - [ ] AC009-01: Functional requirements are implemented and wired end-to-end.
 - [ ] AC009-02: Unit tests cover the core behavior.
