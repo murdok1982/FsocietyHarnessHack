@@ -19,8 +19,13 @@ async def metadata_harvester(*, target: str, timeout: float = 10.0) -> dict[str,
     headers: dict[str, str] = {}
     robots_txt: str | None = None
 
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
         resp = await client.get(url)
+        if resp.is_redirect:
+            raise RuntimeError(
+                "metadata_harvester refuses to follow redirects: "
+                f"{resp.headers.get('location', '<missing>')}"
+            )
         headers = dict(resp.headers)
 
         robots_url = url.rstrip("/") + "/robots.txt"
