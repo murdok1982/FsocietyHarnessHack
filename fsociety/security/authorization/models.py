@@ -29,6 +29,7 @@ class Operation(str, Enum):
     DNS_RESOLVE = "dns_resolve"
     AI_INFERENCE = "ai_inference"
     TELEMETRY_EXPORT = "telemetry_export"
+    SIMULATION_RUN = "simulation_run"
     AGENT_EXECUTE = "agent_execute"
     EVIDENCE_READ = "evidence_read"
     REPORT_GENERATE = "report_generate"
