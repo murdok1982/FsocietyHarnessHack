@@ -259,6 +259,19 @@ def test_v2_tenant_engagements_events_and_evidence(tmp_path: Path) -> None:
         assert mitre.status_code == 200, mitre.text
         assert mitre.json()["coverage_ratio"] == 1.0
 
+        evaluation = client.post(
+            "/api/v2/evaluation",
+            headers=admin,
+            json={
+                "cases": [
+                    {"case_id": "c1", "expected": 2, "actual": 2},
+                    {"case_id": "c2", "expected": 4, "actual": 3},
+                ]
+            },
+        )
+        assert evaluation.status_code == 200, evaluation.text
+        assert evaluation.json()["score"] == 0.5
+
 
 def test_v2_is_tenant_isolated(tmp_path: Path) -> None:
     platform = _platform(tmp_path)
