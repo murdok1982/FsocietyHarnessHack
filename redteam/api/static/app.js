@@ -1,0 +1,278 @@
+(() => {
+  "use strict";
+  const state = {
+    apiKey: sessionStorage.getItem("fsociety_api_key") || "",
+    missions: [],
+    selected: null,
+    timer: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function showError(message) {
+    const box = $("error");
+    box.textContent = message || "";
+    box.classList.toggle("show", Boolean(message));
+  }
+
+  function fmtDate(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleString();
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function badge(status) {
+    return el("span", `badge ${status}`, status || "unknown");
+  }
+
+  async function api(path, options = {}) {
+    const headers = new Headers(options.headers || {});
+    if (state.apiKey) headers.set("Authorization", `Bearer ${state.apiKey}`);
+    if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    const response = await fetch(path, { ...options, headers });
+    if (response.status === 401) {
+      logout();
+      throw new Error("API key inválida o sesión expirada");
+    }
+    if (!response.ok) {
+      let detail = `HTTP ${response.status}`;
+      try {
+        const data = await response.json();
+        detail = data.detail || detail;
+      } catch (_) { /* ignore */ }
+      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    }
+    if (response.status === 204) return null;
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) return response.json();
+    return response.text();
+  }
+
+  function setConnected(connected) {
+    $("conn-dot").classList.toggle("off", !connected);
+    $("conn-label").textContent = connected ? "connected" : "disconnected";
+    $("logout-btn").hidden = !connected;
+    $("login").hidden = connected;
+    $("app").hidden = !connected;
+  }
+
+  function logout() {
+    state.apiKey = "";
+    state.missions = [];
+    state.selected = null;
+    sessionStorage.removeItem("fsociety_api_key");
+    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+    setConnected(false);
+  }
+
+  async function connect() {
+    const key = $("api-key").value.trim();
+    if (!key) { showError("Introduce una API key."); return; }
+    state.apiKey = key;
+    try {
+      await loadAll();
+      sessionStorage.setItem("fsociety_api_key", key);
+      setConnected(true);
+      showError("");
+    } catch (error) {
+      state.apiKey = "";
+      showError(error.message);
+      setConnected(false);
+    }
+  }
+
+  async function loadAll() {
+    const [me, scope, missions] = await Promise.all([
+      api("/api/v1/users/me"),
+      api("/api/v1/scope"),
+      api("/api/v1/missions"),
+    ]);
+    renderIdentity(me);
+    renderScope(scope);
+    state.missions = missions;
+    renderMissions();
+    setConnected(true);
+  }
+
+  function renderIdentity(me) {
+    const box = $("identity");
+    box.replaceChildren(
+      el("span", "k", "user"), el("span", "", me.username),
+      el("span", "k", "role"), el("span", "", me.role),
+      el("span", "k", "id"), el("span", "small mono", me.id),
+    );
+  }
+
+  function renderScope(scope) {
+    const box = $("scope");
+    box.replaceChildren(
+      el("span", "k", "engagement"), el("span", "", scope.engagement),
+      el("span", "k", "until"), el("span", "", scope.authorized_until),
+      el("span", "k", "signed"), el("span", "", scope.signed ? "yes" : "no"),
+      el("span", "k", "targets"), el("span", "small", (scope.targets || []).join(", ")),
+    );
+  }
+
+  function renderMissions() {
+    const body = $("missions-body");
+    body.replaceChildren();
+    $("missions-empty").hidden = state.missions.length > 0;
+    for (const mission of state.missions) {
+      const tr = el("tr", "mission");
+      tr.addEventListener("click", () => openMission(mission.id));
+      tr.append(
+        el("td", "mono small", mission.id.slice(0, 8)),
+        el("td", "", mission.target),
+        el("td", "", mission.mode),
+        el("td", "", ""),
+        el("td", "small muted", fmtDate(mission.created_at)),
+      );
+      tr.children[3].appendChild(badge(mission.status));
+      body.appendChild(tr);
+    }
+  }
+
+  async function createMission(event) {
+    event.preventDefault();
+    showError("");
+    const payload = {
+      target: $("target").value.trim(),
+      mode: $("mode").value,
+      attack_profile: $("profile").value.trim() || "full_kill_chain",
+      ports: $("ports").value.trim() || "top-1000",
+    };
+    try {
+      const mission = await api("/api/v1/missions", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      state.missions.unshift(mission);
+      renderMissions();
+      await openMission(mission.id);
+      startPolling();
+    } catch (error) {
+      showError(error.message);
+    }
+  }
+
+  async function openMission(id) {
+    showError("");
+    try {
+      const [mission, events] = await Promise.all([
+        api(`/api/v1/missions/${id}`),
+        api(`/api/v1/missions/${id}/events`),
+      ]);
+      state.selected = mission;
+      renderDetail(mission, events);
+      startPolling();
+    } catch (error) {
+      showError(error.message);
+    }
+  }
+
+  function renderDetail(mission, events) {
+    const detail = $("detail");
+    detail.hidden = false;
+    $("detail-title").textContent = `// mission ${mission.id.slice(0, 8)}`;
+    const meta = $("detail-meta");
+    meta.replaceChildren(
+      el("span", "k", "target"), el("span", "", mission.target),
+      el("span", "k", "mode"), el("span", "", mission.mode),
+      el("span", "k", "status"), el("span", "", ""),
+      el("span", "k", "created"), el("span", "", fmtDate(mission.created_at)),
+      el("span", "k", "updated"), el("span", "", fmtDate(mission.updated_at)),
+      el("span", "k", "report"), el("span", "small mono", mission.report_path || "—"),
+    );
+    meta.children[5].appendChild(badge(mission.status));
+
+    const eventsBox = $("events");
+    eventsBox.replaceChildren();
+    if (!events.length) {
+      eventsBox.appendChild(el("div", "empty", "sin eventos todavía"));
+    }
+    for (const event of events) {
+      const node = el("div", "event");
+      node.append(
+        el("span", "topic", event.topic),
+        el("span", "meta", `${event.source} · ${event.type} · ${fmtDate(event.timestamp)}`),
+      );
+      const payload = el("pre", "", JSON.stringify(event.payload, null, 2));
+      if (payload.textContent.length > 1800) {
+        payload.textContent = payload.textContent.slice(0, 1800) + "\n…";
+      }
+      node.appendChild(payload);
+      eventsBox.appendChild(node);
+    }
+    eventsBox.scrollTop = eventsBox.scrollHeight;
+    $("cancel-btn").disabled = !["queued", "running"].includes(mission.status);
+  }
+
+  function startPolling() {
+    if (state.timer) return;
+    state.timer = setInterval(async () => {
+      const active = state.missions.some((m) => ["queued", "running"].includes(m.status));
+      if (!active && !state.selected) return;
+      try {
+        const missions = await api("/api/v1/missions");
+        state.missions = missions;
+        renderMissions();
+        if (state.selected) {
+          const current = missions.find((m) => m.id === state.selected.id);
+          if (current) {
+            const events = await api(`/api/v1/missions/${current.id}/events`);
+            state.selected = current;
+            renderDetail(current, events);
+          }
+        }
+      } catch (error) {
+        showError(error.message);
+      }
+    }, 2000);
+  }
+
+  async function viewReport() {
+    if (!state.selected) return;
+    try {
+      const text = await api(`/api/v1/missions/${state.selected.id}/report`);
+      $("report-content").textContent = text;
+      $("report-box").hidden = false;
+    } catch (error) {
+      showError(error.message);
+    }
+  }
+
+  async function cancelMission() {
+    if (!state.selected) return;
+    if (!confirm("¿Cancelar esta misión?")) return;
+    try {
+      const mission = await api(`/api/v1/missions/${state.selected.id}/cancel`, { method: "POST" });
+      state.selected = mission;
+      renderMissions();
+      await openMission(mission.id);
+    } catch (error) {
+      showError(error.message);
+    }
+  }
+
+  $("connect-btn").addEventListener("click", connect);
+  $("api-key").addEventListener("keydown", (event) => { if (event.key === "Enter") connect(); });
+  $("logout-btn").addEventListener("click", logout);
+  $("mission-form").addEventListener("submit", createMission);
+  $("refresh-btn").addEventListener("click", () => loadAll().catch((e) => showError(e.message)));
+  $("report-btn").addEventListener("click", viewReport);
+  $("cancel-btn").addEventListener("click", cancelMission);
+
+  if (state.apiKey) {
+    loadAll().then(() => setConnected(true)).catch(() => logout());
+  } else {
+    setConnected(false);
+  }
+})();
