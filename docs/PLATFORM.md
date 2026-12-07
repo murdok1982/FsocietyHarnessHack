@@ -17,13 +17,17 @@ how it relates to the legacy `redteam/` extension.
 | Reporting | `fsociety.reporting` | deterministic Markdown/HTML/JSON/CSV |
 | API security | `fsociety.api.security`, hardened `redteam.api` | strict CSP, request ids, key lifecycle, bounded rate limit |
 | Config/CLI | `fsociety.config`, `fsociety.cli` | typed settings, production fail-closed, issue/verify scope, store status |
+| OSINT/attack surface | `fsociety.intelligence.osint`, `fsociety.assessment` | gateway adapters, evidence, inventory/change detection |
+| Vulnerability/CTI/MITRE/simulation | `fsociety.intelligence.*`, `fsociety.simulation` | CPE/CVE/NVD, IOC/STIX/TLP, coverage, defensive telemetry |
+| Memory/AI/evaluation | `fsociety.memory`, `fsociety.ai`, `fsociety.evaluation` | FTS5+vectors, optional evidence-gated AI, regression lab |
+| API v2/observability | `redteam.api.v2`, `fsociety.observability` | tenant reads, engagements, evidence, metrics/tracing |
+| PDF/dashboard | `fsociety.reporting.pdf`, dashboard platform tab | offline PDF, engagement/evidence workbench |
 
 ## What is not implemented
 
-OSINT adapters beyond the legacy path, attack-surface inventory, full
-vulnerability intelligence, CTI, MITRE coverage, defensive simulation lab, hybrid
-memory, AI runtime, PDF, full dashboard, OTel, API v2 tenant isolation. See
-`.factory/ROADMAP.md` and `specs/`.
+Concrete TAXII/MISP clients, full ATT&CK/EPSS/KEV dataset ingestion, the 14
+workbenches, OTel exporters, specialist AI agents, multi-process storage and
+release automation. See `.factory/ROADMAP.md` and `specs/`.
 
 ## Quick start
 
