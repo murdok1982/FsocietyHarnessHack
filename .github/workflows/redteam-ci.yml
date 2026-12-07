@@ -5,12 +5,16 @@ on:
     branches: [main]
     paths:
       - "redteam/**"
+      - "fsociety/**"
+      - "tests/**"
       - "main.py"
       - "pyproject.toml"
       - ".github/workflows/redteam-ci.yml"
   pull_request:
     paths:
       - "redteam/**"
+      - "fsociety/**"
+      - "tests/**"
       - "main.py"
       - "pyproject.toml"
       - ".github/workflows/redteam-ci.yml"
@@ -31,11 +35,11 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[redteam,dev]"
+          python -m pip install -e ".[redteam,platform,dev]"
       - name: Ruff
-        run: ruff check redteam main.py
+        run: ruff check redteam fsociety main.py
       - name: Pytest
-        run: pytest redteam/tests -q
+        run: pytest -q
       - name: Build wheel
         run: |
           python -m pip install build
