@@ -1,6 +1,6 @@
 # SPEC 012 — Memory and Knowledge Engine
 
-**Status:** Partial: hashing + optional Chroma
+**Status:** P1 implemented: FTS5 + hashing hybrid; external vectors/retention pending
 
 ## 1. Business objective
 Provide durable, evidence-linked retrieval without mixing tenants or engagements.
