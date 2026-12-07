@@ -42,3 +42,22 @@ python -m fsociety.cli --help
 
 No acceptance criterion above is marked complete without a passing test or a
 documented manual review. Criteria AC-62 onwards are explicitly open.
+
+## P1 traceability (0.4.0)
+
+| AC | Implementation | Test |
+|---|---|---|
+| AC-71..72 | `fsociety/intelligence/osint/` | `test_osint_engine.py` |
+| AC-73..74 | `fsociety/assessment/attack_surface.py` | `test_attack_surface.py` |
+| AC-75..77 | `fsociety/intelligence/vulnerability/` | `test_vulnerability_intelligence.py`, `test_nvd_adapter.py` |
+| AC-78..80 | `fsociety/intelligence/cti/` | `test_cti_engine.py` |
+| AC-81..82 | `fsociety/intelligence/mitre/` | `test_mitre.py` |
+| AC-83..84 | `fsociety/simulation/` | `test_simulation.py` |
+| AC-85..86 | `fsociety/memory/` | `test_memory.py` |
+| AC-87..89 | `fsociety/ai/` | `test_ai_runtime.py` |
+| AC-90 | `fsociety/reporting/pdf.py` | `test_pdf_reporting.py` |
+| AC-91..92 | `redteam/api/v2.py`, `fsociety/api/platform.py` | `test_api_v2.py` |
+| AC-93 | `fsociety/observability/` | `test_observability.py` |
+| AC-94 | `fsociety/evaluation/` | `test_evaluation_lab.py` |
+| AC-95 | dashboard platform tab | `test_api_hardening.py` (assets/CSP) |
+| AC-96..100 | pending | — |
