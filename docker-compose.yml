@@ -20,5 +20,13 @@ services:
       - ./data:/app/data
       - ./reports:/app/reports
       - ./redteam/vector_db:/app/redteam/vector_db
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
+    user: "10001:10001"
+    pids_limit: 256
+    mem_limit: 1g
