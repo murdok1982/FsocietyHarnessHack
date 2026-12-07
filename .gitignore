@@ -30,3 +30,7 @@ reports/
 data/
 redteam_report.md
 *_report.md
+
+# Factory reports are versioned; engagement/runtime reports are not.
+!/.factory/reports/
+!/.factory/reports/**
