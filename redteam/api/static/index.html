@@ -201,6 +201,44 @@
             </div>
             <p class="small muted mt-8">Datos reales de la API v2. Sin métricas decorativas ni estados simulados.</p>
           </div>
+          <div class="panel mt-18">
+            <h2>// reports &amp; coverage</h2>
+            <label for="intel-report-title">report title</label>
+            <input id="intel-report-title" value="Technical assessment" autocomplete="off">
+            <label for="intel-report-asset">asset</label>
+            <input id="intel-report-asset" placeholder="example.com" autocomplete="off">
+            <label for="intel-report-finding">finding title</label>
+            <input id="intel-report-finding" placeholder="Exposed service" autocomplete="off">
+            <label for="intel-report-severity">severity / format</label>
+            <div class="row">
+              <select id="intel-report-severity">
+                <option value="info">info</option>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+                <option value="critical">critical</option>
+              </select>
+              <select id="intel-report-format">
+                <option value="markdown">markdown</option>
+                <option value="html">html</option>
+                <option value="json">json</option>
+                <option value="csv">csv</option>
+              </select>
+            </div>
+            <div class="row mt-8">
+              <button class="ghost" data-intel="report">generate report</button>
+            </div>
+            <label for="intel-mitre">ATT&amp;CK catalogue (JSON)</label>
+            <textarea id="intel-mitre" rows="4" placeholder='{"version":"x","tactics":[],"techniques":[]}'></textarea>
+            <div class="row mt-8">
+              <button class="ghost" data-intel="mitre">mitre coverage</button>
+            </div>
+            <label for="intel-eval">evaluation cases (JSON)</label>
+            <textarea id="intel-eval" rows="3" placeholder='[{"case_id":"c1","expected":2,"actual":2}]'></textarea>
+            <div class="row mt-8">
+              <button class="ghost" data-intel="evaluation">run evaluation</button>
+            </div>
+          </div>
         </aside>
         <section class="panel">
           <div class="row mb-8">
