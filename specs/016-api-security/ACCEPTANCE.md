@@ -1,6 +1,6 @@
 # ACCEPTANCE 016 — API and Identity Security
 
-**Status:** P0 implemented; API v2 tenant isolation pending
+**Status:** P1 implemented: v2 tenant API; OIDC pending
 
 - [x] AC016-01: Functional requirements are implemented and wired end-to-end.
 - [x] AC016-02: Unit tests cover the core behavior.
