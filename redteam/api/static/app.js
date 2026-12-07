@@ -283,7 +283,7 @@
     const output = $("intel-output");
     const state = $("intel-state");
     const engagement = $("intel-engagement").value.trim();
-    const needsEngagement = ["attack-surface", "cti"].includes(kind);
+    const needsEngagement = ["attack-surface", "cti", "osint", "vuln"].includes(kind);
     if (needsEngagement && !engagement) {
       showError("Introduce un engagement id para este workbench.");
       return;
@@ -291,6 +291,8 @@
     const paths = {
       "attack-surface": `/api/v2/engagements/${encodeURIComponent(engagement)}/attack-surface`,
       cti: `/api/v2/engagements/${encodeURIComponent(engagement)}/cti`,
+      osint: `/api/v2/engagements/${encodeURIComponent(engagement)}/osint`,
+      vuln: `/api/v2/engagements/${encodeURIComponent(engagement)}/vulnerabilities`,
       agents: "/api/v2/agents",
       policy: "/api/v2/policy/decisions",
       settings: "/api/v2/settings",
@@ -300,7 +302,25 @@
     state.textContent = "loading";
     output.textContent = "";
     try {
-      const data = await api(paths[kind]);
+      let data;
+      if (kind === "osint") {
+        const target = $("intel-target").value.trim();
+        if (!target) throw new Error("Introduce un target autorizado.");
+        data = await api(paths[kind], {
+          method: "POST",
+          body: JSON.stringify({ target }),
+        });
+      } else if (kind === "vuln") {
+        const product = $("intel-product").value.trim();
+        const version = $("intel-version").value.trim();
+        if (!product || !version) throw new Error("Introduce producto y versión.");
+        data = await api(paths[kind], {
+          method: "POST",
+          body: JSON.stringify({ product, version }),
+        });
+      } else {
+        data = await api(paths[kind]);
+      }
       output.textContent = JSON.stringify(data, null, 2);
       state.textContent = Array.isArray(data) && data.length === 0 ? "empty" : "ok";
       showError("");
