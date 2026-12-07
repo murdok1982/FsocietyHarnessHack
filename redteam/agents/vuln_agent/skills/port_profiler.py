@@ -2,7 +2,9 @@
 
 Invoca el binario `nmap` del sistema vía subprocess (no reimplementa un
 scanner propio). Exige que el target esté en el alcance autorizado antes
-de ejecutar nada: ver `redteam/core/guardrails.py`.
+de ejecutar nada: ver `redteam/core/guardrails.py`. Además resuelve y fija la
+IP pública antes de invocar nmap para evitar DNS rebinding entre la
+autorización y el escaneo.
 
 Requiere tener `nmap` instalado y accesible en PATH.
 """
@@ -15,6 +17,7 @@ import shutil
 from typing import Any
 
 from redteam.core.guardrails import ScopePolicy, enforce_scope
+from redteam.core.network import resolve_public_ips
 
 
 class NmapNotInstalled(RuntimeError):
@@ -54,9 +57,11 @@ async def port_profiler(*, target: str, ports: str = "top-1000") -> dict[str, An
     ports = _validate_ports(ports)
     if target.startswith("-") or any(character.isspace() for character in target):
         raise ValueError(f"target inválido para nmap: {target!r}")
+    addresses = await resolve_public_ips(target, 443)
+    pinned = addresses[0]
 
     port_arg = ["--top-ports", "1000"] if ports == "top-1000" else ["-p", ports]
-    cmd = ["nmap", "-sV", "-T4", *port_arg, target]
+    cmd = ["nmap", "-sV", "-T4", *port_arg, pinned]
 
     proc = await asyncio.create_subprocess_exec(
         *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
@@ -78,7 +83,7 @@ async def port_profiler(*, target: str, ports: str = "top-1000") -> dict[str, An
                 }
             )
 
-    return {"target": target, "open_ports": open_ports}
+    return {"target": target, "scanned_ip": pinned, "open_ports": open_ports}
 
 
 def with_scope(policy: ScopePolicy):
