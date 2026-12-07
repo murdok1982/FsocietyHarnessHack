@@ -8,13 +8,17 @@ from typing import Any
 from fsociety.agents.registry import AgentRegistry
 from fsociety.assessment.attack_surface import AttackSurfaceService
 from fsociety.config import PlatformSettings
-from fsociety.infrastructure.persistence.event_store import EventStore
-from fsociety.infrastructure.persistence.evidence_store import EvidenceStore
 from fsociety.evidence.custody import EvidenceCustodian
 from fsociety.infrastructure.network.gateway import NetworkGateway
+from fsociety.infrastructure.persistence.event_store import EventStore
+from fsociety.infrastructure.persistence.evidence_store import EvidenceStore
 from fsociety.infrastructure.persistence.sqlite import SqliteDatabase
 from fsociety.intelligence.cti.repository import CtiRepository
-from fsociety.intelligence.osint.adapters import CertificateTransparencyAdapter, DnsAdapter, HttpMetadataAdapter
+from fsociety.intelligence.osint.adapters import (
+    CertificateTransparencyAdapter,
+    DnsAdapter,
+    HttpMetadataAdapter,
+)
 from fsociety.intelligence.osint.engine import OsintEngine
 from fsociety.memory.hybrid import HybridMemoryStore
 from fsociety.observability.metrics import MetricsRegistry
