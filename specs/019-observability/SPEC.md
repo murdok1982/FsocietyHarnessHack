@@ -1,6 +1,6 @@
 # SPEC 019 — Observability and Reliability
 
-**Status:** Partial: JSON logs/health/audit; OTel pending
+**Status:** P1 implemented: bounded metrics and tracing interface; OTel exporters pending
 
 ## 1. Business objective
 Make the platform diagnosable without leaking secrets or losing mission state.
