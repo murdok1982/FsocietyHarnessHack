@@ -10,12 +10,17 @@ from fsociety.assessment.attack_surface import AttackSurfaceService
 from fsociety.config import PlatformSettings
 from fsociety.infrastructure.persistence.event_store import EventStore
 from fsociety.infrastructure.persistence.evidence_store import EvidenceStore
+from fsociety.evidence.custody import EvidenceCustodian
+from fsociety.infrastructure.network.gateway import NetworkGateway
 from fsociety.infrastructure.persistence.sqlite import SqliteDatabase
 from fsociety.intelligence.cti.repository import CtiRepository
+from fsociety.intelligence.osint.adapters import CertificateTransparencyAdapter, DnsAdapter, HttpMetadataAdapter
+from fsociety.intelligence.osint.engine import OsintEngine
 from fsociety.memory.hybrid import HybridMemoryStore
 from fsociety.observability.metrics import MetricsRegistry
 from fsociety.security.authorization.audit import SqliteAuditLog
 from fsociety.security.authorization.engine import AuthorizationPolicyEngine
+from fsociety.security.authorization.resolver import SystemResolver
 from fsociety.security.authorization.signing import SigningKey
 from fsociety.shared.errors import ConfigurationError
 
@@ -32,6 +37,10 @@ class PlatformServices:
     cti: CtiRepository
     memory: HybridMemoryStore
     agents: AgentRegistry
+    gateway: NetworkGateway
+    resolver: SystemResolver
+    evidence: EvidenceCustodian
+    osint: OsintEngine
 
     def health(self) -> dict[str, Any]:
         return {
@@ -62,6 +71,17 @@ def build_platform_services(settings: PlatformSettings | None = None) -> Platfor
         allow_private=resolved.allow_private_targets,
         require_resolved_ip_scope=resolved.require_resolved_ip_scope,
     )
+    gateway = NetworkGateway(authorization, audit_log=audit)
+    resolver = SystemResolver()
+    evidence = EvidenceCustodian(EvidenceStore(resolved.evidence_db_path))
+    osint = OsintEngine(
+        [
+            CertificateTransparencyAdapter(),
+            HttpMetadataAdapter(),
+            DnsAdapter(resolver),
+        ],
+        evidence=evidence,
+    )
     return PlatformServices(
         settings=resolved,
         authorization=authorization,
@@ -73,6 +93,10 @@ def build_platform_services(settings: PlatformSettings | None = None) -> Platfor
         cti=CtiRepository(resolved.data_dir / "cti.db"),
         memory=HybridMemoryStore(resolved.data_dir / "memory.db"),
         agents=AgentRegistry(),
+        gateway=gateway,
+        resolver=resolver,
+        evidence=evidence,
+        osint=osint,
     )
 
 
