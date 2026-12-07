@@ -13,7 +13,9 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from fsociety.api.platform import PlatformServices, build_platform_services
 from fsociety.api.security import configure_cors, install_security_middleware
+from fsociety.shared.errors import AuthorizationDenied, FsocietyError
 from fsociety.shared.logging import get_request_id
 from redteam.api.auth import current_user, get_db, require_admin
 from redteam.api.missions import MissionService
@@ -30,6 +32,7 @@ from redteam.api.schemas import (
 )
 from redteam.api.settings import Settings
 from redteam.api.store import Database
+from redteam.api.v2 import create_v2_router
 from redteam.core.guardrails import HarnessGuardrails, ScopePolicy, ScopeViolation
 
 logger = logging.getLogger("redteam.api")
@@ -102,7 +105,9 @@ def _write_admin_key_file(settings: Settings, api_key: str) -> Path:
     return destination
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, platform: PlatformServices | None = None
+) -> FastAPI:
     settings = settings or Settings.from_env()
     app = FastAPI(
         title="FsocietyHarnessHack API",
@@ -142,6 +147,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db = db
     app.state.guardrails = guardrails
     app.state.missions = service
+    if platform is None and os.environ.get("FSOCIETY_AUTHORIZATION_SECRET"):
+        try:
+            platform = build_platform_services()
+        except Exception as exc:  # noqa: BLE001 - v2 is optional
+            logger.warning("API v2 deshabilitada: %s", exc)
+    app.state.platform = platform
 
     limiter = TokenBucketLimiter(
         capacity=settings.rate_limit_capacity,
@@ -166,6 +177,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
             status_code=exc.status_code,
             headers=exc.headers,
+        )
+
+    @app.exception_handler(AuthorizationDenied)
+    async def authorization_handler(
+        request: Request, exc: AuthorizationDenied
+    ) -> JSONResponse:
+        decision = getattr(exc, "decision", None)
+        return JSONResponse(
+            {
+                "detail": str(exc),
+                "code": "authorization_denied",
+                "reason": getattr(getattr(decision, "reason", None), "value", None),
+                "request_id": get_request_id(),
+            },
+            status_code=403,
+        )
+
+    @app.exception_handler(FsocietyError)
+    async def fsociety_handler(request: Request, exc: FsocietyError) -> JSONResponse:
+        return JSONResponse(
+            {
+                "detail": str(exc),
+                "code": exc.code,
+                "request_id": get_request_id(),
+            },
+            status_code=400,
         )
 
     @app.exception_handler(RequestValidationError)
@@ -271,6 +308,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             created = state_db.create_user(
                 payload.username,
                 role=payload.role,
+                tenant_id=payload.tenant_id,
                 expires_at=payload.expires_at.isoformat() if payload.expires_at else None,
             )
         except ValueError as exc:
@@ -383,6 +421,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         mission = _get_mission_or_404(service, mission_id, user)
         report = _safe_report_path(mission, settings)
         return FileResponse(report, media_type="text/markdown; charset=utf-8")
+
+    if platform is not None:
+        app.include_router(create_v2_router())
 
     @app.post("/api/v1/missions/{mission_id}/cancel", response_model=MissionOut)
     async def cancel_mission(
