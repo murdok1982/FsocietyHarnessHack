@@ -19,7 +19,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
+import tempfile
 import threading
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -174,9 +176,24 @@ class MemoryManager:
         payload = [asdict(record) for record in self._backend.all()]
         with _PERSIST_LOCK:
             self.storage_path.parent.mkdir(parents=True, exist_ok=True)
-            self.storage_path.write_text(
-                json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+            handle = tempfile.NamedTemporaryFile(
+                "w",
+                encoding="utf-8",
+                dir=self.storage_path.parent,
+                prefix=self.storage_path.name + ".",
+                suffix=".tmp",
+                delete=False,
             )
+            temporary = Path(handle.name)
+            try:
+                with handle:
+                    json.dump(payload, handle, indent=2, ensure_ascii=False)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(temporary, self.storage_path)
+            finally:
+                if temporary.exists():
+                    temporary.unlink(missing_ok=True)
 
     def remember(
         self, kind: str, text: str, metadata: dict[str, Any] | None = None
