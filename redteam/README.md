@@ -2,7 +2,10 @@
 
 > **En pruebas (WIP):** esta no es la versión definitiva. El modo `live`
 > ejecuta OSINT pasivo y `nmap` contra targets autorizados; las fases 3–7 son
-> simulación. Ver [`../STATUS.md`](../STATUS.md).
+> simulación. La nueva base de seguridad `fsociety/` está documentada en
+> [`../.factory/MASTER_SPEC.md`](../.factory/MASTER_SPEC.md) y
+> [`../docs/PLATFORM.md`](../docs/PLATFORM.md). La ruta live legacy todavía no
+> usa el gateway con IP pinning y no está aprobada para producción.
 
 Este paquete es un añadido independiente sobre el
 [Harness² de Google](../README.upstream.md) (Apache-2.0). No modifica ni
