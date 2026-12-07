@@ -8,7 +8,6 @@ goal is a portable evidence report that works offline, not visual fidelity.
 from __future__ import annotations
 
 import textwrap
-from typing import Iterable
 
 from fsociety.reporting.renderers import Report
 
@@ -93,7 +92,6 @@ def render_pdf(report: Report) -> bytes:
     )
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
     for page_index, page_lines in enumerate(pages):
-        page_id = page_ids[page_index]
         content_id = content_ids[page_index]
         objects.append(
             (
