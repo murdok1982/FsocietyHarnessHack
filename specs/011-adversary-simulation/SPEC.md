@@ -1,6 +1,6 @@
 # SPEC 011 — Defensive Adversary Simulation
 
-**Status:** Partial: legacy labelled simulation
+**Status:** P1 implemented: defensive synthetic engine; SIEM adapters pending
 
 ## 1. Business objective
 Validate defensive controls with controlled synthetic scenarios without offensive capability.
