@@ -1,6 +1,6 @@
 # ACCEPTANCE 021 — Quality Assurance
 
-**Status:** P0 suite implemented; expansion ongoing
+**Status:** P0 suite implemented; P1 expanded to 264 tests
 
 - [x] AC021-01: Functional requirements are implemented and wired end-to-end.
 - [x] AC021-02: Unit tests cover the core behavior.
