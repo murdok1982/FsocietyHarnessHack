@@ -1,8 +1,13 @@
-include README.md README.upstream.md STATUS.md .env.example
+include README.md README.upstream.md STATUS.md .env.example NOTICE SECURITY.md CHANGELOG.md
 recursive-include docs *.md
+recursive-include .factory *.md
+recursive-include specs *.md
 recursive-include scripts *.py *.sh
 recursive-include harness2/third_party *
-include dependencies/README.md dependencies/PINNED.md
+include dependencies/README.md dependencies/PINNED.md dependencies/ASSETS.json
 global-exclude __pycache__ *.py[cod] *.log
+prune third_party/wb_runner
+prune third_party/jb_runner
+prune third_party/lab_runner
 
 recursive-include assets *.png
