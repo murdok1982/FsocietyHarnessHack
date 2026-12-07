@@ -25,7 +25,11 @@ CREATE TABLE IF NOT EXISTS users (
     key_salt TEXT NOT NULL,
     key_hash TEXT NOT NULL,
     active INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    expires_at TEXT,
+    revoked_at TEXT,
+    rotated_at TEXT,
+    last_used_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS missions (
@@ -58,6 +62,13 @@ CREATE INDEX IF NOT EXISTS idx_events_mission ON events(mission_id, id);
 CREATE INDEX IF NOT EXISTS idx_missions_owner ON missions(owner_id, created_at);
 """
 
+_USER_MIGRATIONS = {
+    "expires_at": "ALTER TABLE users ADD COLUMN expires_at TEXT",
+    "revoked_at": "ALTER TABLE users ADD COLUMN revoked_at TEXT",
+    "rotated_at": "ALTER TABLE users ADD COLUMN rotated_at TEXT",
+    "last_used_at": "ALTER TABLE users ADD COLUMN last_used_at TEXT",
+}
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -67,6 +78,18 @@ def _hash_key(secret: str, salt_hex: str | None = None) -> tuple[str, str]:
     salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", secret.encode("utf-8"), salt, 200_000)
     return salt.hex(), digest.hex()
+
+
+def _is_future(value: str | None) -> bool:
+    if not value:
+        return True
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return False
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed > datetime.now(timezone.utc)
 
 
 class Database:
@@ -82,12 +105,20 @@ class Database:
         connection = sqlite3.connect(str(self.path), timeout=30, check_same_thread=False)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 30000")
         return connection
 
     def _init_schema(self) -> None:
         with self._lock, closing(self._connect()) as connection, connection:
             connection.executescript(SCHEMA)
             connection.execute("PRAGMA journal_mode = WAL")
+            columns = {
+                str(row["name"])
+                for row in connection.execute("PRAGMA table_info(users)").fetchall()
+            }
+            for name, statement in _USER_MIGRATIONS.items():
+                if name not in columns:
+                    connection.execute(statement)
 
     def _fetchone(self, sql: str, params: tuple[Any, ...] = ()) -> sqlite3.Row | None:
         with self._lock, closing(self._connect()) as connection:
@@ -108,6 +139,7 @@ class Database:
         *,
         role: str = "user",
         api_key: str | None = None,
+        expires_at: str | None = None,
     ) -> dict[str, Any]:
         if role not in {"admin", "user"}:
             raise ValueError("role debe ser 'admin' o 'user'")
@@ -122,8 +154,8 @@ class Database:
         try:
             self._write(
                 "INSERT INTO users (id, username, role, key_id, key_salt, key_hash, "
-                "active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-                (user_id, username, role, key_id, salt_hex, hash_hex, _now()),
+                "active, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                (user_id, username, role, key_id, salt_hex, hash_hex, _now(), expires_at),
             )
         except sqlite3.IntegrityError as exc:
             raise ValueError(f"usuario o API key ya existe: {username}") from exc
@@ -133,6 +165,8 @@ class Database:
             "role": role,
             "active": True,
             "created_at": _now(),
+            "expires_at": expires_at,
+            "revoked_at": None,
             "api_key": key,
         }
 
@@ -157,9 +191,12 @@ class Database:
         )
         if row is None:
             return None
+        if row["revoked_at"] or not _is_future(row["expires_at"]):
+            return None
         _, digest = _hash_key(secret, str(row["key_salt"]))
         if not hmac.compare_digest(digest, str(row["key_hash"])):
             return None
+        self._write("UPDATE users SET last_used_at = ? WHERE id = ?", (_now(), row["id"]))
         return self._user_from_row(row)
 
     def ensure_admin(
@@ -179,8 +216,46 @@ class Database:
         row = self._fetchone("SELECT * FROM users WHERE id = ?", (user_id,))
         return self._user_from_row(row) if row else None
 
+    def count_admins(self) -> int:
+        row = self._fetchone("SELECT COUNT(*) AS total FROM users WHERE role = 'admin'")
+        return int(row["total"]) if row else 0
+
     def set_active(self, user_id: str, active: bool) -> None:
-        self._write("UPDATE users SET active = ? WHERE id = ?", (int(active), user_id))
+        self._write(
+            "UPDATE users SET active = ?, revoked_at = ? WHERE id = ?",
+            (int(active), None if active else _now(), user_id),
+        )
+
+    def revoke_user(self, user_id: str) -> None:
+        user = self.get_user(user_id)
+        if user is None:
+            raise KeyError(f"usuario desconocido: {user_id}")
+        if user["role"] == "admin" and self.count_admins() <= 1:
+            raise ValueError("no se puede revocar el último administrador")
+        self.set_active(user_id, False)
+
+    def set_expiry(self, user_id: str, expires_at: str | None) -> None:
+        if expires_at is not None:
+            try:
+                datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ValueError("expires_at debe ser ISO-8601") from exc
+        if self.get_user(user_id) is None:
+            raise KeyError(f"usuario desconocido: {user_id}")
+        self._write("UPDATE users SET expires_at = ? WHERE id = ?", (expires_at, user_id))
+
+    def rotate_key(self, user_id: str) -> str:
+        if self.get_user(user_id) is None:
+            raise KeyError(f"usuario desconocido: {user_id}")
+        key = self._new_api_key()
+        key_id, secret = self._split_api_key(key)
+        salt_hex, hash_hex = _hash_key(secret)
+        self._write(
+            "UPDATE users SET key_id = ?, key_salt = ?, key_hash = ?, rotated_at = ? "
+            "WHERE id = ?",
+            (key_id, salt_hex, hash_hex, _now(), user_id),
+        )
+        return key
 
     @staticmethod
     def _user_from_row(row: sqlite3.Row) -> dict[str, Any]:
@@ -190,6 +265,8 @@ class Database:
             "role": row["role"],
             "active": bool(row["active"]),
             "created_at": row["created_at"],
+            "expires_at": row["expires_at"],
+            "revoked_at": row["revoked_at"],
         }
 
     # --- missions ------------------------------------------------------
