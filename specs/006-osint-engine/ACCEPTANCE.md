@@ -1,6 +1,6 @@
 # ACCEPTANCE 006 — OSINT Engine
 
-**Status:** Partial: legacy passive path; adapters pending
+**Status:** Partial: core adapters implemented; more sources pending
 
 - [ ] AC006-01: Functional requirements are implemented and wired end-to-end.
 - [ ] AC006-02: Unit tests cover the core behavior.
