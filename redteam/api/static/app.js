@@ -283,7 +283,7 @@
     const output = $("intel-output");
     const state = $("intel-state");
     const engagement = $("intel-engagement").value.trim();
-    const needsEngagement = ["attack-surface", "cti", "osint", "vuln", "simulation", "memory"].includes(kind);
+    const needsEngagement = ["attack-surface", "cti", "osint", "vuln", "simulation", "memory", "report"].includes(kind);
     if (needsEngagement && !engagement) {
       showError("Introduce un engagement id para este workbench.");
       return;
@@ -295,6 +295,9 @@
       vuln: `/api/v2/engagements/${encodeURIComponent(engagement)}/vulnerabilities`,
       simulation: `/api/v2/engagements/${encodeURIComponent(engagement)}/simulation`,
       memory: `/api/v2/engagements/${encodeURIComponent(engagement)}/memory`,
+      report: `/api/v2/engagements/${encodeURIComponent(engagement)}/reports`,
+      mitre: "/api/v2/mitre/coverage",
+      evaluation: "/api/v2/evaluation",
       agents: "/api/v2/agents",
       policy: "/api/v2/policy/decisions",
       settings: "/api/v2/settings",
@@ -318,6 +321,45 @@
         data = await api(paths[kind], {
           method: "POST",
           body: JSON.stringify({ techniques, detections: [] }),
+        });
+      } else if (kind === "report") {
+        const asset = $("intel-report-asset").value.trim();
+        const finding = $("intel-report-finding").value.trim();
+        if (!asset || !finding) throw new Error("Introduce asset y título del hallazgo.");
+        data = await api(paths[kind], {
+          method: "POST",
+          body: JSON.stringify({
+            title: $("intel-report-title").value.trim() || "Technical assessment",
+            format: $("intel-report-format").value,
+            findings: [{
+              finding_id: "manual-1",
+              asset,
+              title: finding,
+              description: "Manually recorded finding; attach evidence before validation.",
+              severity: $("intel-report-severity").value,
+              state: "observed",
+              confidence: 0.5,
+              source: "operator",
+              evidence_ids: [],
+            }],
+          }),
+        });
+      } else if (kind === "mitre") {
+        let catalog;
+        try { catalog = JSON.parse($("intel-mitre").value || "{}"); }
+        catch (_) { throw new Error("Catálogo MITRE no es JSON válido."); }
+        const techniques = $("intel-techniques").value.split(",").map((v) => v.trim()).filter(Boolean);
+        data = await api(paths[kind], {
+          method: "POST",
+          body: JSON.stringify({ catalog, techniques }),
+        });
+      } else if (kind === "evaluation") {
+        let cases;
+        try { cases = JSON.parse($("intel-eval").value || "[]"); }
+        catch (_) { throw new Error("Casos de evaluación no son JSON válido."); }
+        data = await api(paths[kind], {
+          method: "POST",
+          body: JSON.stringify({ cases }),
         });
       } else if (kind === "memory") {
         const q = $("intel-memory").value.trim();
