@@ -112,6 +112,7 @@ def test_v2_tenant_engagements_events_and_evidence(tmp_path: Path) -> None:
                     Operation.HTTP_REQUEST.value,
                     Operation.EVIDENCE_READ.value,
                     Operation.REPORT_GENERATE.value,
+                    Operation.SIMULATION_RUN.value,
                 ],
                 "hours": 1,
                 "allowed_ports": [443],
@@ -190,6 +191,29 @@ def test_v2_tenant_engagements_events_and_evidence(tmp_path: Path) -> None:
         cti = client.get("/api/v2/engagements/eng-1/cti", headers=admin)
         assert cti.status_code == 200
         assert cti.json()[0]["value"] == "evil.example"
+
+        simulation = client.post(
+            "/api/v2/engagements/eng-1/simulation",
+            headers=admin,
+            json={"techniques": ["T1046"], "detections": []},
+        )
+        assert simulation.status_code == 200, simulation.text
+        assert simulation.json()["simulated"] is True
+        assert simulation.json()["coverage_ratio"] == 0.0
+
+        memory = client.post(
+            "/api/v2/engagements/eng-1/memory",
+            headers=admin,
+            json={"text": "OpenSSH exposed on port 22", "kind": "finding"},
+        )
+        assert memory.status_code == 201, memory.text
+        found = client.get(
+            "/api/v2/engagements/eng-1/memory",
+            headers=admin,
+            params={"q": "OpenSSH"},
+        )
+        assert found.status_code == 200, found.text
+        assert found.json()[0]["record"]["text"].startswith("OpenSSH")
 
 
 def test_v2_is_tenant_isolated(tmp_path: Path) -> None:
