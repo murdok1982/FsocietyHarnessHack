@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fsociety.reporting.pdf import render_pdf
 from fsociety.reporting.renderers import (
     Report,
     ReportError,
@@ -29,5 +30,6 @@ __all__ = [
     "render_html",
     "render_json",
     "render_markdown",
+    "render_pdf",
     "report_digest",
 ]
