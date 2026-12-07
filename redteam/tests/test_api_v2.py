@@ -10,6 +10,8 @@ from fastapi.testclient import TestClient
 from fsociety.api.platform import build_platform_services
 from fsociety.config import Environment, PlatformSettings
 from fsociety.infrastructure.persistence.event_store import EventEnvelope
+from fsociety.intelligence.osint.engine import OsintEngine
+from fsociety.intelligence.osint.models import AdapterResult, Observation, SourceInfo, SourceQuality
 from fsociety.security.authorization.models import Operation
 from redteam.api.app import create_app
 from redteam.api.settings import Settings
@@ -53,6 +55,25 @@ def _settings(tmp_path: Path) -> Settings:
         memory_path=tmp_path / "memory.json",
         api_docs=False,
     )
+
+
+class _FakeOsintAdapter:
+    source = SourceInfo(name="fake", description="fake", quality=SourceQuality.HIGH)
+
+    async def collect(self, target, context):
+        return AdapterResult(
+            source=self.source,
+            observations=(
+                Observation(
+                    kind="subdomain",
+                    value="www.example.com",
+                    source="fake",
+                    quality=SourceQuality.HIGH,
+                    confidence=0.9,
+                    collected_at=datetime.now(timezone.utc).isoformat(),
+                ),
+            ),
+        )
 
 
 def _platform(tmp_path: Path):
@@ -140,6 +161,14 @@ def test_v2_tenant_engagements_events_and_evidence(tmp_path: Path) -> None:
         assert fetched.json()["sha256"] == evidence.sha256
 
         assert client.get("/api/v2/metrics", headers=admin).status_code == 200
+        platform.osint = OsintEngine([_FakeOsintAdapter()])
+        osint = client.post(
+            "/api/v2/engagements/eng-1/osint",
+            headers=admin,
+            json={"target": "example.com"},
+        )
+        assert osint.status_code == 200, osint.text
+        assert osint.json()["observations"][0]["value"] == "www.example.com"
         surface = client.get(
             "/api/v2/engagements/eng-1/attack-surface", headers=admin
         )
@@ -191,6 +220,36 @@ def test_v2_is_tenant_isolated(tmp_path: Path) -> None:
             == 404
         )
         assert client.get("/api/v2/engagements/nope", headers=other).status_code == 404
+
+        class FakeNvdGateway:
+            async def get(self, url, **kwargs):
+                from types import SimpleNamespace
+
+                return SimpleNamespace(
+                    status_code=200,
+                    content=b"",
+                    json=lambda: {
+                        "vulnerabilities": [
+                            {
+                                "cve": {
+                                    "id": "CVE-2024-1234",
+                                    "descriptions": [{"lang": "en", "value": "nginx issue"}],
+                                    "metrics": {"cvssMetricV31": [{"cvssData": {"baseScore": 7.5, "baseSeverity": "HIGH"}}]},
+                                    "configurations": [{"nodes": [{"cpeMatch": [{"criteria": "cpe:2.3:a:f5:nginx:1.25.0:*:*:*:*:*:*:*"}]}]}],
+                                }
+                            }
+                        ]
+                    },
+                )
+
+        platform.gateway = FakeNvdGateway()
+        vulns = client.post(
+            "/api/v2/engagements/eng-1/vulnerabilities",
+            headers=admin,
+            json={"product": "nginx", "version": "1.25.0"},
+        )
+        assert vulns.status_code == 200, vulns.text
+        assert vulns.json()[0]["cve"]["cve_id"] == "CVE-2024-1234"
 
 
 def test_v2_revoke_and_validation(tmp_path: Path) -> None:
