@@ -10,7 +10,8 @@ An `AuthorizationDocument` contains:
 - `doc_id`, `schema_version`, `tenant_id`, `engagement_id`, `issuer`;
 - `issued_at`, `not_before`, `expires_at` (timezone-aware);
 - allowed `operations` (`passive_osint`, `active_scan`, `http_request`,
-  `dns_resolve`, `agent_execute`, `evidence_read`, `report_generate`);
+  `dns_resolve`, `agent_execute`, `evidence_read`, `report_generate`,
+  `ai_inference`, `telemetry_export`, `simulation_run`);
 - `targets` (domain, IPv4, IPv6, CIDR; optional subdomains);
 - `allowed_ports`, `allowed_agents`, `approvals`;
 - `key_id` and an HMAC-SHA256 signature over canonical JSON.
