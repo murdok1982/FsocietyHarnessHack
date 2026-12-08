@@ -1,3 +1,11 @@
+<!-- MRDK-README-NOTICE -->
+> **MuRDoK · Aviso comercial** — Licencia detectada: **Apache-2.0**.  
+> Para licencias comerciales, soporte, despliegue privado o autorización: **gustavolobatoclara@gmail.com** · **+34 744 641 369**.  
+> Fork: la licencia y los derechos del upstream prevalecen; MuRDoK solo licencia sus aportaciones originales.  
+> Este aviso no sustituye la licencia del repositorio ni los derechos de terceros.
+
+---
+
 <h1 align="center">
   <code>fsociety<span style="color:#ff4d5e">//</span>HarnessHack</code>
 </h1>
